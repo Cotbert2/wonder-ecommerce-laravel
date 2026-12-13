@@ -38,6 +38,7 @@ services:
     volumes:
       - .:/var/www/html
     command: php artisan reverb:start --host=0.0.0.0 --port=8080 --debug
+    restart: unless-stopped
     ports:
       - "8080:8080"
     depends_on:
