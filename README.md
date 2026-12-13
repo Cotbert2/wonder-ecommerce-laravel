@@ -106,7 +106,7 @@ tail -F storage/logs/tienda.log
 - **Rutas y middleware** (`routes/api.php`): `auth:api` verifica el token JWT y `can:` aplica el permiso del rol.
 - **Controladores** (`app/Http/Controllers/Api`): validan el formato de los datos, toman el usuario del token y traducen el resultado a HTTP.
 - **Servicios** (`app/Services`): contienen las reglas de negocio. Las operaciones con más de una escritura corren dentro de `DB::transaction` y bloquean la fila del producto con `lockForUpdate`, de modo que dos compras simultáneas no venden la misma unidad.
-- **Excepciones propias** (`app/Exceptions`): todas heredan de `TiendaException`. El controlador las convierte en un 422 con su mensaje; cualquier otro error llega como 500 genérico y su detalle queda en `storage/logs/laravel.log`.
+- **Excepciones propias** (`app/Exceptions`): todas heredan de `TiendaException`. El controlador las convierte en un 422 con su mensaje; cualquier otro error llega como 500 genérico y su detalle queda en `storage/logs/laravel.log` (así se comporta con `APP_DEBUG=false`, el valor de `.env.example`).
 - **Logs**: el canal `tienda` registra cada operación exitosa y cada rechazo. Cada petición lleva un identificador que también se devuelve en el encabezado `X-Request-Id`, para encontrar su rastro en los logs.
 - **Tiempo real**: los eventos `CompraRealizada`, `StockAjustado` y `ProductoCreado` se transmiten por Reverb en el canal `tienda`.
 - **Correo**: el comprobante de compra y la alerta de stock bajo se ponen en cola y los envía el contenedor `worker`. En desarrollo llegan a Mailpit.
@@ -115,4 +115,5 @@ tail -F storage/logs/tienda.log
 
 - **Un puerto está ocupado.** Detén el servicio que lo usa o cambia el puerto de Mailpit con `MAILPIT_PORT=8030 docker compose up -d`.
 - **El stock no se actualiza en vivo.** Revisa que el contenedor `reverb` esté arriba con `docker compose ps`; si no lo está, `docker compose restart reverb`.
+- **Quiero ver el detalle de un error en el navegador.** Cambia `APP_DEBUG=true` en `.env` y ejecuta `docker compose restart app`. Vuelve a `false` antes de entregar.
 - **No llega el comprobante.** Revisa el contenedor `worker` con `docker compose logs worker` y la bandeja de Mailpit.
