@@ -39,6 +39,10 @@ class User extends Authenticatable implements JWTSubject
 
     public function getJWTCustomClaims(): array
     {
-        return [];
+        // The role travels in the token for the UI only; authorization always reads it from the database.
+        return [
+            'name' => $this->name,
+            'rol' => $this->rol?->value,
+        ];
     }
 }
