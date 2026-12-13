@@ -82,7 +82,11 @@ class ExampleTest extends TestCase
         $this->assertDatabaseCount('compras', 0);
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 5]);
         Event::assertNotDispatched(CompraRealizada::class);
-        $this->get('/tienda')->assertOk()->assertSee('Revisa los datos del formulario.');
+        $this->from('/tienda')
+            ->followingRedirects()
+            ->post('/productos/'.$producto->id.'/comprar', array_replace($datosValidos, ['cantidad' => 0]))
+            ->assertOk()
+            ->assertSee('Revisa los datos del formulario.');
     }
 
     public function test_invalid_product_data_is_rejected_before_conversion(): void
