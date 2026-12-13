@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\InventarioController;
+use App\Http\Controllers\Api\MovimientoController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
@@ -14,5 +15,6 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/productos', [ProductoController::class, 'store'])->middleware('can:registrar-productos');
     Route::post('/productos/{producto}/reposiciones', [InventarioController::class, 'reponer'])->middleware('can:ajustar-stock');
     Route::post('/productos/{producto}/retiros', [InventarioController::class, 'retirar'])->middleware('can:ajustar-stock');
+    Route::get('/movimientos', [MovimientoController::class, 'index'])->middleware('can:consultar-inventario');
     Route::post('/productos/{producto}/compras', [CompraController::class, 'store'])->middleware('can:comprar');
 });
