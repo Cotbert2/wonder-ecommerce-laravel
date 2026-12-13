@@ -7,6 +7,7 @@ use App\Exceptions\DatoObligatorioException;
 use App\Exceptions\PrecioInvalidoException;
 use App\Exceptions\StockInvalidoException;
 use App\Models\Producto;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Facades\Log;
 
 class ProductoService
@@ -48,6 +49,10 @@ class ProductoService
 
         Log::channel('tienda')->info('Producto registrado', ['producto' => $producto->id] + $datos);
 
-        ProductoCreado::dispatch($producto->id, $producto->nombre);
+        try {
+            ProductoCreado::dispatch($producto->id, $producto->nombre);
+        } catch (BroadcastException $e) {
+            Log::warning('No se pudo notificar el producto en tiempo real', ['producto' => $producto->id, 'error' => $e->getMessage()]);
+        }
     }
 }

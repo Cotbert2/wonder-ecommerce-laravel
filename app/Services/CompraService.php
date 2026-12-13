@@ -9,6 +9,7 @@ use App\Exceptions\ProductoSinStockException;
 use App\Exceptions\StockInsuficienteException;
 use App\Models\Compra;
 use App\Models\Producto;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -76,6 +77,10 @@ class CompraService
             'stock_restante' => $productoComprado->stock,
         ]);
 
-        CompraRealizada::dispatch($productoComprado->id, $cantidad, $productoComprado->stock);
+        try {
+            CompraRealizada::dispatch($productoComprado->id, $cantidad, $productoComprado->stock);
+        } catch (BroadcastException $e) {
+            Log::warning('No se pudo notificar la compra en tiempo real', ['compra' => $compra->id, 'error' => $e->getMessage()]);
+        }
     }
 }
