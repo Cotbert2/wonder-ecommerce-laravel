@@ -8,7 +8,6 @@ use App\Exceptions\ProductoSinStockException;
 use App\Models\Producto;
 use App\Services\CompraService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use RuntimeException;
 use Tests\TestCase;
@@ -54,8 +53,6 @@ class TiendaTest extends TestCase
             return $evento->productoId === $producto->id && $evento->cantidad === 2 && $evento->stock === 3;
         });
         Event::assertDispatchedTimes(CompraRealizada::class, 1);
-
-        $this->get('/tienda')->assertOk()->assertSee('Calle Principal 123');
     }
 
     public function test_invalid_purchase_data_does_not_create_a_purchase(): void
@@ -165,18 +162,12 @@ class TiendaTest extends TestCase
         Event::assertNotDispatched(CompraRealizada::class);
     }
 
-    public function test_the_history_supports_purchases_without_an_address(): void
+    public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();
-        $this->app->make(CompraService::class)->comprar($producto, 'Diany', 1, 'Calle Principal 123');
-        DB::table('compras')->update(['direccion' => null]);
+        $this->app->make(CompraService::class)->comprar($producto, 'Diany', 1, 'Avenida Secreta 742');
 
-        $this->get('/tienda')->assertOk()->assertSee('Sin dirección registrada');
-    }
-
-    public function test_the_empty_history_spans_all_six_columns(): void
-    {
-        $this->get('/tienda')->assertOk()->assertSee('colspan="6"', false);
+        $this->get('/tienda')->assertOk()->assertDontSee('Diany')->assertDontSee('Avenida Secreta 742');
     }
 
     private function crearProducto(int $stock = 5): Producto
