@@ -37,10 +37,10 @@ async function api(metodo, ruta, datos) {
         olvidarSesion();
     }
 
-    return { estado: respuesta.status, cuerpo };
+    return { estado: respuesta.status, cuerpo, referencia: respuesta.headers.get('X-Request-Id') };
 }
 
-function mensajeDeError(estado, cuerpo) {
+function mensajeDeError(estado, cuerpo, referencia) {
     if (estado === 422) {
         const errores = Object.values(cuerpo.errors ?? {}).flat();
 
@@ -63,8 +63,8 @@ function mensajeDeError(estado, cuerpo) {
         return 'No se pudo conectar con el servidor. Revisa tu conexión.';
     }
 
-    // Server failures never reach the user verbatim; the details stay in the log.
-    return 'Ocurrió un problema inesperado. Intenta de nuevo en unos minutos.';
+    // Server failures never reach the user verbatim; the reference points to the full entry in the log.
+    return 'Ocurrió un problema inesperado. Intenta de nuevo en unos minutos.' + (referencia ? ' Referencia: ' + referencia.slice(0, 8) + '.' : '');
 }
 
 function avisar(texto) {
@@ -128,13 +128,13 @@ formLogin.addEventListener('submit', (evento) => {
     evento.preventDefault();
 
     enviar(formLogin, async () => {
-        const { estado, cuerpo } = await api('POST', '/login', {
+        const { estado, cuerpo, referencia } = await api('POST', '/login', {
             email: formLogin.email.value.trim(),
             password: formLogin.password.value,
         });
 
         if (estado !== 200) {
-            mostrarError(estado === 401 ? cuerpo.message : mensajeDeError(estado, cuerpo));
+            mostrarError(estado === 401 ? cuerpo.message : mensajeDeError(estado, cuerpo, referencia));
 
             return;
         }
@@ -158,13 +158,13 @@ document.querySelectorAll('.purchase-form').forEach((formulario) => {
         evento.preventDefault();
 
         enviar(formulario, async () => {
-            const { estado, cuerpo } = await api('POST', '/productos/' + formulario.dataset.producto + '/compras', {
+            const { estado, cuerpo, referencia } = await api('POST', '/productos/' + formulario.dataset.producto + '/compras', {
                 cantidad: formulario.cantidad.value,
                 direccion: formulario.direccion.value.trim(),
             });
 
             if (estado !== 201) {
-                mostrarError(mensajeDeError(estado, cuerpo));
+                mostrarError(mensajeDeError(estado, cuerpo, referencia));
 
                 return;
             }
@@ -182,7 +182,7 @@ formProducto.addEventListener('submit', (evento) => {
     evento.preventDefault();
 
     enviar(formProducto, async () => {
-        const { estado, cuerpo } = await api('POST', '/productos', {
+        const { estado, cuerpo, referencia } = await api('POST', '/productos', {
             nombre: formProducto.nombre.value.trim(),
             descripcion: formProducto.descripcion.value.trim(),
             precio: formProducto.precio.value,
@@ -190,7 +190,7 @@ formProducto.addEventListener('submit', (evento) => {
         });
 
         if (estado !== 201) {
-            mostrarError(mensajeDeError(estado, cuerpo));
+            mostrarError(mensajeDeError(estado, cuerpo, referencia));
 
             return;
         }

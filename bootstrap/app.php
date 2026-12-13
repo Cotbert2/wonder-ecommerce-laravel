@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ContextoDeRegistro;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -15,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // There is no login page: sign-in lives in the store panel, and api/* gets a JSON 401 instead.
         $middleware->redirectGuestsTo('/tienda');
+        $middleware->append(ContextoDeRegistro::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
