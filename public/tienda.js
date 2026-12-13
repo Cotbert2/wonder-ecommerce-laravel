@@ -145,6 +145,37 @@ formLogin.addEventListener('submit', (evento) => {
     });
 });
 
+function actualizarStock(productoId, stock) {
+    const elemento = document.getElementById('stock-' + productoId);
+
+    if (elemento) {
+        elemento.textContent = stock;
+    }
+}
+
+document.querySelectorAll('.purchase-form').forEach((formulario) => {
+    formulario.addEventListener('submit', (evento) => {
+        evento.preventDefault();
+
+        enviar(formulario, async () => {
+            const { estado, cuerpo } = await api('POST', '/productos/' + formulario.dataset.producto + '/compras', {
+                cantidad: formulario.cantidad.value,
+                direccion: formulario.direccion.value.trim(),
+            });
+
+            if (estado !== 201) {
+                mostrarError(mensajeDeError(estado, cuerpo));
+
+                return;
+            }
+
+            actualizarStock(cuerpo.compra.producto_id, cuerpo.stock);
+            formulario.reset();
+            avisar('Compra registrada: ' + cuerpo.compra.cantidad + ' × ' + cuerpo.compra.producto + ' por $' + cuerpo.compra.total + '.');
+        });
+    });
+});
+
 botonCerrarSesion.addEventListener('click', async () => {
     botonCerrarSesion.disabled = true;
     await api('POST', '/logout');
@@ -180,13 +211,7 @@ const echo = new Echo({
 });
 
 echo.channel('tienda').listen('CompraRealizada', (evento) => {
-    const stock = document.getElementById('stock-' + evento.productoId);
-
-    if (stock) {
-        stock.textContent = evento.stock;
-    }
-
-    avisar('Se ha realizado una compra');
+    actualizarStock(evento.productoId, evento.stock);
 });
 
 echo.channel('tienda').listen('ProductoCreado', (evento) => {

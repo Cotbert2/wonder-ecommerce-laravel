@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Producto;
+use App\Models\User;
 use App\Services\CompraService;
 use App\Services\ProductoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +40,7 @@ class NotificacionTest extends TestCase
         $producto->stock = 5;
         $producto->save();
 
-        app(CompraService::class)->comprar($producto, 'Ana', 1, 'Calle Principal 123');
+        app(CompraService::class)->comprar($producto, User::factory()->create(), 1, 'Calle Principal 123');
 
         $this->assertDatabaseCount('compras', 1);
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 4]);

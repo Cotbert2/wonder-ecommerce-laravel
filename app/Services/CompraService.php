@@ -10,6 +10,7 @@ use App\Exceptions\StockInsuficienteException;
 use App\Exceptions\TotalExcedidoException;
 use App\Models\Compra;
 use App\Models\Producto;
+use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -18,15 +19,9 @@ class CompraService
 {
     public const TOTAL_MAXIMO = 999999.99;
 
-    public function comprar(Producto $producto, string $comprador, int $cantidad, string $direccion): void
+    public function comprar(Producto $producto, User $comprador, int $cantidad, string $direccion): Compra
     {
-        $datos = ['producto' => $producto->getKey(), 'comprador' => $comprador, 'cantidad' => $cantidad];
-
-        if (trim($comprador) === '') {
-            Log::channel('tienda')->warning('Compra rechazada: comprador vacío', $datos);
-
-            throw new DatoObligatorioException('comprador');
-        }
+        $datos = ['producto' => $producto->getKey(), 'usuario' => $comprador->getKey(), 'cantidad' => $cantidad];
 
         if ($cantidad <= 0) {
             Log::channel('tienda')->warning('Compra rechazada: cantidad inválida', $datos);
@@ -65,8 +60,9 @@ class CompraService
 
             $compra = new Compra;
             $compra->producto_id = $productoBloqueado->id;
+            $compra->user_id = $comprador->getKey();
             $compra->nombre_producto = $productoBloqueado->nombre;
-            $compra->comprador = trim($comprador);
+            $compra->comprador = $comprador->name;
             $compra->cantidad = $cantidad;
             $compra->precio_unitario = $productoBloqueado->precio;
             $compra->total = $total;
@@ -91,5 +87,7 @@ class CompraService
         } catch (BroadcastException $e) {
             Log::warning('No se pudo notificar la compra en tiempo real', ['compra' => $compra->id, 'error' => $e->getMessage()]);
         }
+
+        return $compra;
     }
 }
