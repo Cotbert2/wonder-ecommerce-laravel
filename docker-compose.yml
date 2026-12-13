@@ -21,6 +21,10 @@ services:
       - .:/var/www/html
     entrypoint: ["sh", "docker/entrypoint.sh"]
     command: php artisan serve --host=0.0.0.0 --port=8000
+    environment: &correo
+      MAIL_MAILER: smtp
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
     ports:
       - "8000:8000"
     depends_on:
@@ -44,6 +48,24 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+  worker:
+    build: .
+    volumes:
+      - .:/var/www/html
+    command: php artisan queue:listen --tries=3 --backoff=5
+    restart: unless-stopped
+    environment: *correo
+    depends_on:
+      app:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  mailpit:
+    image: axllent/mailpit:v1.30.5
+    ports:
+      - "${MAILPIT_PORT:-8027}:8025"
 
 volumes:
   pgdata:
