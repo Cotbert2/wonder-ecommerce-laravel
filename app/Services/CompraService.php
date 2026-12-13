@@ -9,6 +9,7 @@ use App\Exceptions\DatoObligatorioException;
 use App\Exceptions\ProductoSinStockException;
 use App\Exceptions\StockInsuficienteException;
 use App\Exceptions\TotalExcedidoException;
+use App\Mail\ComprobanteCompra;
 use App\Models\Compra;
 use App\Models\MovimientoStock;
 use App\Models\Producto;
@@ -16,6 +17,8 @@ use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class CompraService
 {
@@ -93,6 +96,13 @@ class CompraService
             'total' => $compra->total,
             'stock_restante' => $productoComprado->stock,
         ]);
+
+        try {
+            Mail::to($comprador)->queue(new ComprobanteCompra($compra));
+        } catch (Throwable $e) {
+            // The purchase is already committed; a missing receipt must not turn it into an error for the buyer.
+            Log::error('No se pudo poner en cola el comprobante de compra', ['compra' => $compra->id, 'error' => $e->getMessage()]);
+        }
 
         try {
             CompraRealizada::dispatch($productoComprado->id, $cantidad, $productoComprado->stock);

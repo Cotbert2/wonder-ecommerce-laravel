@@ -25,6 +25,8 @@ services:
       MAIL_MAILER: smtp
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
+      MAIL_FROM_ADDRESS: ventas@nexo.test
+      MAIL_FROM_NAME: Nexo
     ports:
       - "8000:8000"
     depends_on:
