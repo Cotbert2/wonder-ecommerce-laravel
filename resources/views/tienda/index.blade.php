@@ -19,7 +19,6 @@
             <nav class="navigation" aria-label="Navegación principal">
                 <a href="#catalogo">Catálogo</a>
                 <a href="#registro">Registrar producto</a>
-                <a href="#compras">Compras</a>
             </nav>
             <span class="header-caption">TECNOLOGÍA QUE CONECTA</span>
         </div>
@@ -117,22 +116,6 @@
                 <p class="panel-footnote">Un nuevo equipo. Una nueva oportunidad.</p>
             </aside>
         </div>
-
-        <section id="compras" class="purchases-section" aria-labelledby="purchases-title">
-            <div class="section-heading"><div><p class="eyebrow section-eyebrow">CADA CONEXIÓN CUENTA</p><h2 id="purchases-title">Compras realizadas<span class="heading-dot">.</span></h2></div><span class="history-label">HISTORIAL DE COMPRAS</span></div>
-            <div class="table-container" role="region" aria-label="Historial de compras" tabindex="0">
-                <table>
-                    <thead><tr><th scope="col">Producto</th><th scope="col">Comprador</th><th scope="col">Cantidad</th><th scope="col">Dirección</th><th scope="col">Precio unitario</th><th scope="col">Total</th></tr></thead>
-                    <tbody>
-                        @forelse ($compras as $compra)
-                            <tr><td class="table-product">{{ $compra->nombre_producto }}</td><td>{{ $compra->comprador }}</td><td>{{ $compra->cantidad }}</td><td>{{ $compra->direccion ?? 'Sin dirección registrada' }}</td><td>${{ $compra->precio_unitario }}</td><td class="table-total">${{ $compra->total }}</td></tr>
-                        @empty
-                            <tr><td colspan="6" class="table-empty"><span aria-hidden="true">↗</span><strong>Tu próxima conexión está por llegar</strong><p>Las compras realizadas aparecerán aquí.</p></td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
-        </section>
 
         <footer class="site-footer"><a class="footer-brand" href="#">nexo.</a><p>Tecnología que conecta contigo.</p><a href="#contenido">Volver arriba <span aria-hidden="true">↑</span></a></footer>
     </main>

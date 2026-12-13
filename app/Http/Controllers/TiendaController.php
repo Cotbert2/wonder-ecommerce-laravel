@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\TiendaException;
-use App\Models\Compra;
 use App\Models\Producto;
 use App\Services\CompraService;
 use App\Services\ProductoService;
@@ -17,7 +16,6 @@ class TiendaController extends Controller
     {
         return view('tienda.index', [
             'productos' => Producto::orderBy('id')->get(),
-            'compras' => Compra::orderBy('id')->get(),
         ]);
     }
 
