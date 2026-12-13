@@ -92,6 +92,14 @@ class TiendaTest extends TestCase
             ->assertSeeInOrder(['<option value="2">Audífonos</option>', '<option value="1">teclado</option>'], false);
     }
 
+    public function test_the_stock_history_is_reserved_for_staff_and_starts_empty(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSee('id="historial" class="purchases-section" aria-labelledby="history-title" data-rol="bodeguero administrador" hidden', false)
+            ->assertSee('id="descargar-csv"', false)
+            ->assertSee('Elige un rango de fechas');
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();

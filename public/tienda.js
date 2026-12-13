@@ -105,6 +105,10 @@ function pintarSesion() {
         elemento.hidden = !usuario || !elemento.dataset.rol.split(' ').includes(usuario.rol);
     });
 
+    if (usuario && ['bodeguero', 'administrador'].includes(usuario.rol)) {
+        prepararFiltros();
+    }
+
     document.querySelectorAll('[data-sin-rol]').forEach((elemento) => {
         elemento.hidden = Boolean(usuario) && elemento.dataset.sinRol.split(' ').includes(usuario.rol);
     });
@@ -224,6 +228,131 @@ formAjuste.addEventListener('submit', (evento) => {
         formAjuste.motivo.value = '';
         avisar((esRetiro ? 'Retiro registrado: −' : 'Reposición registrada: +') + cuerpo.movimiento.cantidad + ' ' + cuerpo.movimiento.producto + '. Stock actual: ' + cuerpo.stock + '.');
     });
+});
+
+const formHistorial = document.getElementById('form-historial');
+const filasHistorial = document.getElementById('historial-filas');
+const botonCsv = document.getElementById('descargar-csv');
+
+function fechaLocal(fecha) {
+    return [fecha.getFullYear(), String(fecha.getMonth() + 1).padStart(2, '0'), String(fecha.getDate()).padStart(2, '0')].join('-');
+}
+
+function prepararFiltros() {
+    if (!formHistorial.desde.value && !formHistorial.hasta.value) {
+        const hoy = new Date();
+        const semanaPasada = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 7);
+        formHistorial.desde.value = fechaLocal(semanaPasada);
+        formHistorial.hasta.value = fechaLocal(hoy);
+    }
+}
+
+function filtrosHistorial() {
+    const filtros = new URLSearchParams();
+
+    for (const [campo, valor] of new FormData(formHistorial)) {
+        if (valor !== '') {
+            filtros.append(campo, valor);
+        }
+    }
+
+    return filtros.toString();
+}
+
+function filaDeMensaje(titulo, detalle) {
+    const fila = document.createElement('tr');
+    const celda = document.createElement('td');
+    const fuerte = document.createElement('strong');
+    const parrafo = document.createElement('p');
+    celda.colSpan = 7;
+    celda.className = 'table-empty';
+    fuerte.textContent = titulo;
+    parrafo.textContent = detalle;
+    celda.append(fuerte, parrafo);
+    fila.append(celda);
+
+    return fila;
+}
+
+function pintarHistorial(movimientos) {
+    if (movimientos.length === 0) {
+        filasHistorial.replaceChildren(filaDeMensaje('Sin movimientos', 'No hay movimientos con esos filtros.'));
+
+        return;
+    }
+
+    filasHistorial.replaceChildren(...movimientos.map((movimiento) => {
+        const fila = document.createElement('tr');
+        const tipo = document.createElement('span');
+        tipo.className = 'movement-type movement-' + movimiento.tipo;
+        tipo.textContent = movimiento.tipo_etiqueta;
+
+        [movimiento.fecha, movimiento.producto, tipo, movimiento.cantidad, movimiento.stock_resultante, movimiento.motivo, movimiento.responsable].forEach((valor) => {
+            const celda = document.createElement('td');
+            celda.append(valor instanceof Node ? valor : String(valor));
+            fila.append(celda);
+        });
+
+        return fila;
+    }));
+}
+
+formHistorial.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+
+    enviar(formHistorial, async () => {
+        const { estado, cuerpo, referencia } = await api('GET', '/movimientos?' + filtrosHistorial());
+
+        if (estado !== 200) {
+            mostrarError(mensajeDeError(estado, cuerpo, referencia));
+
+            return;
+        }
+
+        pintarHistorial(cuerpo.movimientos);
+        avisar(cuerpo.movimientos.length >= cuerpo.limite
+            ? 'Se muestran los ' + cuerpo.limite + ' movimientos más recientes del rango. Descarga el CSV para verlos todos.'
+            : 'Movimientos encontrados: ' + cuerpo.movimientos.length + '.');
+    });
+});
+
+botonCsv.addEventListener('click', async () => {
+    botonCsv.disabled = true;
+
+    try {
+        let respuesta;
+
+        try {
+            respuesta = await fetch('/api/movimientos/exportar?' + filtrosHistorial(), {
+                headers: { Accept: 'application/json', Authorization: 'Bearer ' + sesion.token },
+            });
+        } catch {
+            mostrarError(mensajeDeError(0, {}));
+
+            return;
+        }
+
+        if (!respuesta.ok) {
+            if (respuesta.status === 401) {
+                olvidarSesion();
+            }
+
+            mostrarError(mensajeDeError(respuesta.status, await respuesta.json().catch(() => ({})), respuesta.headers.get('X-Request-Id')));
+
+            return;
+        }
+
+        // A plain link cannot send the bearer token, so the file is fetched and handed to the browser as a blob.
+        const nombre = (respuesta.headers.get('Content-Disposition') ?? '').match(/filename="?([^";]+)"?/)?.[1] ?? 'movimientos-stock.csv';
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(await respuesta.blob());
+        enlace.download = nombre;
+        enlace.click();
+        URL.revokeObjectURL(enlace.href);
+        avisar('Descarga lista: ' + nombre + '.');
+    } finally {
+        botonCsv.disabled = false;
+    }
 });
 
 botonCerrarSesion.addEventListener('click', async () => {

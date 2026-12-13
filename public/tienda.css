@@ -125,6 +125,12 @@ input:focus { border-color: #719b30; outline: none; box-shadow: 0 0 0 3px #9bbc6
 .empty-state a { font-size: 12px; font-weight: 600; border-bottom: 1px solid #a3b88c; padding: 6px 0; margin-top: 10px; }
 .purchases-section { margin: 46px 0 0; }
 .history-label { color: #858b7e; font-size: 8px; letter-spacing: 1.5px; }
+.history-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto; align-items: end; gap: 12px; margin: 20px 0; }
+.history-filters .button { width: auto; gap: 14px; }
+.movement-type { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.movement-reposicion { background: #edf5de; color: #345022; }
+.movement-retiro { background: #fff0eb; color: #8b322b; }
+.movement-venta { background: #eef1f6; color: #2f4363; }
 .table-container { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
 table { width: 100%; border-collapse: collapse; text-align: left; font-size: 12px; }
 th { background: #eff2e9; padding: 16px 22px; font-size: 10px; font-weight: 600; color: #717a65; white-space: nowrap; }
@@ -189,6 +195,7 @@ td { padding: 19px 22px; border-top: 1px solid #e9ede3; overflow-wrap: anywhere;
     h2 { font-size: 24px; }
     .purchases-section { margin-top: 34px; }
     .history-label { display: none; }
+    .history-filters { grid-template-columns: 1fr 1fr; }
     th, td { padding: 15px; }
     table { min-width: 580px; }
     .site-footer { flex-wrap: wrap; gap: 12px; margin-top: 32px; }
