@@ -42,6 +42,17 @@ Todos usan la contraseña `secreto123`.
 | ana@nexo.test | Cliente |
 | luis@nexo.test | Cliente |
 
+Cada integrante del equipo tiene además una cuenta por rol en su correo institucional, con subaddressing (`usuario+rol@espe.edu.ec`) y la misma contraseña:
+
+| Integrante | Cuentas |
+|---|---|
+| Luis Alejandro Montúfar Calvache | `lamontufar+administrador@espe.edu.ec`, `lamontufar+bodeguero@espe.edu.ec`, `lamontufar+cliente@espe.edu.ec` |
+| Mateo Jaren Garcia Galarza | `mjgarcia14+administrador@espe.edu.ec`, `mjgarcia14+bodeguero@espe.edu.ec`, `mjgarcia14+cliente@espe.edu.ec` |
+| Diana Carolina Guerra Coronel | `dcguerra2+administrador@espe.edu.ec`, `dcguerra2+bodeguero@espe.edu.ec`, `dcguerra2+cliente@espe.edu.ec` |
+| Leonel Alejandro Tipan Quinto | `latipan10+administrador@espe.edu.ec`, `latipan10+bodeguero@espe.edu.ec`, `latipan10+cliente@espe.edu.ec` |
+
+En desarrollo todos los correos llegan a Mailpit; ninguno sale a una bandeja real.
+
 ## Roles y permisos
 
 | Acción | Cliente | Bodeguero | Administrador |
