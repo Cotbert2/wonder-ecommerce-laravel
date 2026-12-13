@@ -94,6 +94,11 @@ h3 { margin: 0; font-size: 16px; letter-spacing: -.4px; font-weight: 650; overfl
 .stock-label { display: inline-block; margin: 0 0 18px; background: #f0f4e9; padding: 5px 9px; border-radius: 4px; color: #577039; font-size: 10px; }
 .purchase-form { border-top: 1px solid #edf0e8; padding-top: 15px; }
 .purchase-fields { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 10px; margin-bottom: 13px; }
+.stock-badge { display: inline-block; margin: 0 0 18px 6px; padding: 5px 9px; border-radius: 4px; font-size: 10px; font-weight: 600; }
+.stock-badge-warning { background: #fff5e0; color: #8a5a00; }
+.stock-badge-critical { background: #fff0eb; color: #8b322b; }
+.catalog-search { max-width: 360px; margin: 18px 0 4px; }
+.catalog-empty { color: var(--muted); font-size: 12px; }
 .purchase-hint { border-top: 1px solid #edf0e8; padding-top: 15px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
 label { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: 10px; font-weight: 600; }
 input { width: 100%; min-width: 0; background: #fff; color: var(--ink); border: 1px solid #dce1d5; padding: 11px 10px; border-radius: 6px; font-size: 11px; transition: border-color .2s, box-shadow .2s; }

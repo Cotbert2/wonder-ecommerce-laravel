@@ -7,7 +7,7 @@
     <title>Nexo — Tienda de tecnología</title>
     <link rel="stylesheet" href="{{ asset('tienda.css') }}">
 </head>
-<body data-reverb-key="{{ config('broadcasting.connections.reverb.key') }}" data-reverb-port="{{ config('broadcasting.connections.reverb.options.port') }}">
+<body data-reverb-key="{{ config('broadcasting.connections.reverb.key') }}" data-reverb-port="{{ config('broadcasting.connections.reverb.options.port') }}" data-umbral-stock="{{ $umbralStock }}">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
     <header class="site-header">
@@ -58,9 +58,11 @@
                     <div><p class="eyebrow section-eyebrow">ENCUENTRA TU FAVORITO</p><h2 id="catalog-title">Productos disponibles<span class="heading-dot">.</span></h2></div>
                     <span class="section-symbol" aria-hidden="true">↙</span>
                 </div>
+                <label for="buscar-producto" class="catalog-search">Buscar producto<input id="buscar-producto" type="search" placeholder="Nombre o descripción" maxlength="255"></label>
+                <p id="catalogo-sin-resultados" class="catalog-empty" hidden>Ningún producto coincide con la búsqueda.</p>
                 <div class="product-grid">
                     @forelse ($productos as $producto)
-                        <article class="product-card">
+                        <article class="product-card" data-buscar="{{ mb_strtolower($producto->nombre.' '.$producto->descripcion) }}">
                             <div class="product-visual" aria-hidden="true">
                                 <span class="product-category">NEXO / TECH</span>
                                 <svg viewBox="0 0 160 120" fill="none"><rect x="25" y="15" width="110" height="73" rx="7" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2"/><rect x="32" y="22" width="96" height="59" rx="3" stroke="currentColor" stroke-opacity=".25"/><path d="M65 101h30M80 89v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m71 42-10 10 10 10m18-20 10 10-10 10m-6-25-6 30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -69,7 +71,8 @@
                             <div class="product-content">
                                 <div class="product-heading"><h3>{{ $producto->nombre }}</h3><span class="product-price">${{ $producto->precio }}</span></div>
                                 <p class="product-description">{{ $producto->descripcion }}</p>
-                                <p class="stock-label">Stock: <span id="stock-{{ $producto->id }}">{{ $producto->stock }}</span> unidades</p>
+                                <p class="stock-label">Stock: <span id="stock-{{ $producto->id }}">{{ $producto->stock }}</span> <span data-unidades="{{ $producto->id }}">{{ $producto->stock === 1 ? 'unidad' : 'unidades' }}</span></p>
+                                <span class="stock-badge {{ $producto->stock === 0 ? 'stock-badge-critical' : 'stock-badge-warning' }}" data-insignia="{{ $producto->id }}" @if ($producto->stock > $umbralStock) hidden @endif>{{ $producto->stock === 0 ? '✕ Agotado' : '⚠ Pocas unidades' }}</span>
                                 <form class="purchase-form" data-producto="{{ $producto->id }}" data-rol="cliente" hidden>
                                     <div class="purchase-fields">
                                         <label for="direccion-{{ $producto->id }}">Dirección de envío<input id="direccion-{{ $producto->id }}" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
