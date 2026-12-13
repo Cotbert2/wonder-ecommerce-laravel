@@ -7,9 +7,6 @@ use Illuminate\Database\Seeder;
 
 class ProductosSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
         $articulos = [
@@ -24,8 +21,7 @@ class ProductosSeeder extends Seeder
         ];
 
         foreach ($articulos as [$nombre, $descripcion, $precio, $stock]) {
-            Producto::create([
-                'nombre' => $nombre,
+            Producto::firstOrCreate(['nombre' => $nombre], [
                 'descripcion' => $descripcion,
                 'precio' => $precio,
                 'stock' => $stock,
