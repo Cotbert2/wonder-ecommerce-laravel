@@ -158,7 +158,7 @@ class TiendaTest extends TestCase
             'comprador' => 'Diany',
             'cantidad' => 1,
             'direccion' => 'Calle Principal 123',
-        ])->assertRedirect('/tienda')->assertSessionHas('error', 'No se pudo guardar el stock');
+        ])->assertServerError()->assertSessionMissing('error');
 
         $this->assertDatabaseCount('compras', 0);
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 5]);

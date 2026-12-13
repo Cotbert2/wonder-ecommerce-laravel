@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\TiendaException;
 use App\Models\Compra;
 use App\Models\Producto;
 use App\Services\CompraService;
@@ -9,7 +10,6 @@ use App\Services\ProductoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
-use RuntimeException;
 
 class TiendaController extends Controller
 {
@@ -43,7 +43,7 @@ class TiendaController extends Controller
 
         try {
             $servicio->crear($nombre, $descripcion, $precio, $stock);
-        } catch (RuntimeException $e) {
+        } catch (TiendaException $e) {
             return back()->with('error', $e->getMessage());
         }
 
@@ -70,7 +70,7 @@ class TiendaController extends Controller
 
         try {
             $servicio->comprar($producto, $comprador, $cantidad, $direccion);
-        } catch (RuntimeException $e) {
+        } catch (TiendaException $e) {
             return back()->with('error', $e->getMessage());
         }
 
