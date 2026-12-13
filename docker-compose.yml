@@ -1,5 +1,12 @@
 name: wonder-ecommerce
 
+x-correo: &correo
+  MAIL_MAILER: smtp
+  MAIL_HOST: mailpit
+  MAIL_PORT: 1025
+  MAIL_FROM_ADDRESS: ventas@nexo.test
+  MAIL_FROM_NAME: Nexo
+
 services:
   db:
     image: postgres:17-alpine
@@ -21,12 +28,9 @@ services:
       - .:/var/www/html
     entrypoint: ["sh", "docker/entrypoint.sh"]
     command: php artisan serve --host=0.0.0.0 --port=8000 --no-reload
-    environment: &correo
-      MAIL_MAILER: smtp
-      MAIL_HOST: mailpit
-      MAIL_PORT: 1025
-      MAIL_FROM_ADDRESS: ventas@nexo.test
-      MAIL_FROM_NAME: Nexo
+    environment:
+      <<: *correo
+      PHP_CLI_SERVER_WORKERS: 4
     ports:
       - "8000:8000"
     depends_on:
