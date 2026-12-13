@@ -9,7 +9,9 @@ use App\Models\Producto;
 use App\Models\User;
 use App\Services\CompraService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use RuntimeException;
 use Tests\TestCase;
 
 class TiendaTest extends TestCase
@@ -28,6 +30,13 @@ class TiendaTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(200);
+    }
+
+    public function test_the_status_page_hides_database_error_details(): void
+    {
+        DB::shouldReceive('scalar')->once()->andThrow(new RuntimeException('could not connect to server at db:5432'));
+
+        $this->get('/')->assertOk()->assertSee('Caído')->assertDontSee('db:5432');
     }
 
     public function test_the_service_reads_current_stock_even_when_given_an_outdated_product(): void
