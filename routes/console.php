@@ -5,6 +5,7 @@ use App\Models\Producto;
 use App\Models\User;
 use App\Services\CompraService;
 use App\Services\ProductoService;
+use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 
@@ -35,3 +36,17 @@ Artisan::command('comprar {producto} {email} {cantidad} {direccion}', function (
 
     $this->info('Compra registrada');
 });
+
+Artisan::command('tienda:reiniciar {--force : Omite la confirmación}', function () {
+    if (! $this->option('force') && ! $this->confirm('Se borrarán todos los datos y se cargará una semana de demostración. ¿Continuar?')) {
+        $this->warn('Operación cancelada');
+
+        return 1;
+    }
+
+    $this->call('migrate:fresh', ['--force' => true, '--seed' => true]);
+    $this->call('db:seed', ['--class' => DemoSeeder::class, '--force' => true]);
+    $this->info('Tienda reiniciada con datos de demostración');
+
+    return 0;
+})->purpose('Restablece la base de datos con usuarios, catálogo y una semana de demostración');

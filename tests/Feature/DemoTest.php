@@ -34,4 +34,12 @@ class DemoTest extends TestCase
 
         $this->assertSame(3, Producto::query()->where('nombre', 'SSD Kingston')->value('stock'));
     }
+
+    public function test_reiniciar_asks_for_confirmation_and_can_be_cancelled(): void
+    {
+        $this->artisan('tienda:reiniciar')
+            ->expectsConfirmation('Se borrarán todos los datos y se cargará una semana de demostración. ¿Continuar?', 'no')
+            ->expectsOutput('Operación cancelada')
+            ->assertExitCode(1);
+    }
 }
