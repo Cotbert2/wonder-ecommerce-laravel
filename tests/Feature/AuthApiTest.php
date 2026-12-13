@@ -4,11 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\CapturaLogs;
 use Tests\TestCase;
 
 class AuthApiTest extends TestCase
 {
-    use RefreshDatabase;
+    use CapturaLogs, RefreshDatabase;
 
     public function test_valid_credentials_return_a_bearer_token_and_the_user(): void
     {
@@ -29,6 +30,31 @@ class AuthApiTest extends TestCase
         $this->postJson('/api/login', ['email' => 'ana@nexo.test', 'password' => 'otra'])
             ->assertUnauthorized()
             ->assertJsonPath('message', 'Correo o contraseña incorrectos.');
+    }
+
+    public function test_a_failed_login_is_logged_without_the_password(): void
+    {
+        $this->capturarLogs();
+        User::factory()->create(['email' => 'ana@nexo.test', 'password' => 'secreto123']);
+
+        $this->postJson('/api/login', ['email' => 'ana@nexo.test', 'password' => 'clave-equivocada'])->assertUnauthorized();
+
+        $registro = $this->registro('Inicio de sesión fallido');
+        $this->assertNotNull($registro);
+        $this->assertSame('warning', $registro->level);
+        $this->assertSame('ana@nexo.test', $registro->context['email']);
+        $this->assertStringNotContainsString('clave-equivocada', json_encode($registro->context));
+    }
+
+    public function test_login_attempts_are_limited_to_five_per_minute(): void
+    {
+        User::factory()->create(['email' => 'ana@nexo.test', 'password' => 'secreto123']);
+
+        foreach (range(1, 5) as $intento) {
+            $this->postJson('/api/login', ['email' => 'ana@nexo.test', 'password' => 'otra'])->assertUnauthorized();
+        }
+
+        $this->postJson('/api/login', ['email' => 'ana@nexo.test', 'password' => 'secreto123'])->assertTooManyRequests();
     }
 
     public function test_me_requires_a_token(): void
