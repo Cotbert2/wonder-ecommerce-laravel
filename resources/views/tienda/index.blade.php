@@ -19,6 +19,7 @@
             <nav class="navigation" aria-label="Navegación principal">
                 <a href="#catalogo">Catálogo</a>
                 <a href="#registro" data-rol="administrador" hidden>Registrar producto</a>
+                <a href="#historial" data-rol="bodeguero administrador" hidden>Inventario</a>
             </nav>
             <span class="header-caption">TECNOLOGÍA QUE CONECTA</span>
         </div>
@@ -138,6 +139,34 @@
                 </aside>
             </div>
         </div>
+
+        <section id="historial" class="purchases-section" aria-labelledby="history-title" data-rol="bodeguero administrador" hidden>
+            <div class="section-heading"><div><p class="eyebrow section-eyebrow">INVENTARIO</p><h2 id="history-title">Historial de stock<span class="heading-dot">.</span></h2></div><span class="history-label">REPOSICIONES, RETIROS Y VENTAS</span></div>
+            <form id="form-historial" class="history-filters">
+                <label for="historial-desde">Desde<input id="historial-desde" type="date" name="desde"></label>
+                <label for="historial-hasta">Hasta<input id="historial-hasta" type="date" name="hasta"></label>
+                <label for="historial-producto">Producto<select id="historial-producto" name="producto_id">
+                    <option value="">Todos los productos</option>
+                    @foreach ($productos->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE) as $producto)
+                        <option value="{{ $producto->id }}">{{ $producto->nombre }}</option>
+                    @endforeach
+                </select></label>
+                <label for="historial-orden">Orden<select id="historial-orden" name="orden">
+                    <option value="recientes">Más recientes primero</option>
+                    <option value="antiguos">Más antiguos primero</option>
+                </select></label>
+                <button class="button button-dark" type="submit">Consultar <span aria-hidden="true">↗</span></button>
+                <button id="descargar-csv" class="button button-light" type="button">Descargar CSV</button>
+            </form>
+            <div class="table-container" role="region" aria-label="Historial de stock" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Tipo</th><th scope="col">Cantidad</th><th scope="col">Stock resultante</th><th scope="col">Motivo</th><th scope="col">Responsable</th></tr></thead>
+                    <tbody id="historial-filas">
+                        <tr><td colspan="7" class="table-empty"><strong>Elige un rango de fechas</strong><p>Los movimientos aparecerán aquí al pulsar Consultar.</p></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
         <footer class="site-footer"><a class="footer-brand" href="#">nexo.</a><p>Tecnología que conecta contigo.</p><a href="#contenido">Volver arriba <span aria-hidden="true">↑</span></a></footer>
     </main>
