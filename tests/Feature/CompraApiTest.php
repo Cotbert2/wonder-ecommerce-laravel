@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Events\CompraRealizada;
+use App\Models\MovimientoStock;
 use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,9 +48,31 @@ class CompraApiTest extends TestCase
             'total' => 200,
         ]);
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 3]);
+        $this->assertDatabaseHas('movimientos_stock', [
+            'producto_id' => $producto->id,
+            'user_id' => $cliente->id,
+            'tipo' => 'venta',
+            'cantidad' => 2,
+            'stock_resultante' => 3,
+        ]);
         Event::assertDispatched(CompraRealizada::class, function (CompraRealizada $evento) use ($producto): bool {
             return $evento->productoId === $producto->id && $evento->cantidad === 2 && $evento->stock === 3;
         });
+    }
+
+    public function test_a_failed_sale_movement_rolls_back_the_whole_purchase(): void
+    {
+        $producto = $this->crearProducto(5);
+        Event::listen('eloquent.creating: '.MovimientoStock::class, function (): void {
+            throw new RuntimeException('Falla simulada');
+        });
+
+        $this->actingAs(User::factory()->create(), 'api')
+            ->postJson('/api/productos/'.$producto->id.'/compras', ['cantidad' => 1, 'direccion' => 'Calle Principal 123'])
+            ->assertServerError();
+
+        $this->assertDatabaseCount('compras', 0);
+        $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 5]);
     }
 
     public function test_a_guest_cannot_buy(): void
@@ -132,6 +155,7 @@ class CompraApiTest extends TestCase
             ->assertDontSee('No se pudo guardar el stock');
 
         $this->assertDatabaseCount('compras', 0);
+        $this->assertDatabaseCount('movimientos_stock', 0);
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 5]);
         Event::assertNotDispatched(CompraRealizada::class);
     }

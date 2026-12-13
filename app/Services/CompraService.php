@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\TipoMovimiento;
 use App\Events\CompraRealizada;
 use App\Exceptions\CantidadInvalidaException;
 use App\Exceptions\DatoObligatorioException;
@@ -9,6 +10,7 @@ use App\Exceptions\ProductoSinStockException;
 use App\Exceptions\StockInsuficienteException;
 use App\Exceptions\TotalExcedidoException;
 use App\Models\Compra;
+use App\Models\MovimientoStock;
 use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
@@ -71,6 +73,16 @@ class CompraService
 
             $productoBloqueado->stock = $productoBloqueado->stock - $cantidad;
             $productoBloqueado->save();
+
+            $movimiento = new MovimientoStock;
+            $movimiento->producto_id = $productoBloqueado->id;
+            $movimiento->user_id = $comprador->getKey();
+            $movimiento->compra_id = $compra->id;
+            $movimiento->tipo = TipoMovimiento::Venta;
+            $movimiento->cantidad = $cantidad;
+            $movimiento->stock_resultante = $productoBloqueado->stock;
+            $movimiento->motivo = 'Compra #'.$compra->id;
+            $movimiento->save();
 
             return [$compra, $productoBloqueado];
         });
