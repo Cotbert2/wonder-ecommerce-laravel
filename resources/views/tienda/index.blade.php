@@ -7,7 +7,7 @@
     <title>Nexo — Tienda de tecnología</title>
     <link rel="stylesheet" href="{{ asset('tienda.css') }}">
 </head>
-<body>
+<body data-reverb-key="{{ config('broadcasting.connections.reverb.key') }}" data-reverb-port="{{ config('broadcasting.connections.reverb.options.port') }}">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
 
     <header class="site-header">
@@ -122,31 +122,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/pusher-js@8.4.0/dist/web/pusher.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/laravel-echo@1.19.0/dist/echo.iife.js"></script>
-<script>
-    const echo = new Echo({
-        broadcaster: 'reverb',
-        key: '{{ config('broadcasting.connections.reverb.key') }}',
-        wsHost: window.location.hostname,
-        wsPort: 8080,
-        forceTLS: false,
-        enabledTransports: ['ws'],
-    });
-
-    echo.channel('tienda').listen('CompraRealizada', (evento) => {
-        const stock = document.getElementById('stock-' + evento.productoId);
-
-        if (stock) {
-            stock.textContent = evento.stock;
-        }
-
-        document.getElementById('aviso').textContent =
-            'Se ha realizado una compra';
-    });
-
-    echo.channel('tienda').listen('ProductoCreado', (evento) => {
-        document.getElementById('aviso').textContent =
-            'Nuevo producto registrado: ' + evento.nombre;
-    });
-</script>
+<script src="{{ asset('tienda.js') }}"></script>
 </body>
 </html>
