@@ -35,6 +35,33 @@ class ComandosTest extends TestCase
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 3]);
     }
 
+    public function test_the_comprar_command_shows_business_errors_and_fails(): void
+    {
+        $producto = $this->crearProducto(1);
+
+        $this->artisan('comprar', [
+            'producto' => $producto->id,
+            'comprador' => 'Soporte',
+            'cantidad' => 5,
+            'direccion' => 'Calle Principal 123',
+        ])->expectsOutput('No hay suficiente stock, queda 1 unidad')->assertExitCode(1);
+
+        $this->assertDatabaseCount('compras', 0);
+        $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 1]);
+    }
+
+    public function test_the_productos_crear_command_shows_business_errors_and_fails(): void
+    {
+        $this->artisan('productos:crear', [
+            'nombre' => 'Monitor',
+            'descripcion' => 'Monitor de escritorio',
+            'precio' => 0,
+            'stock' => 3,
+        ])->expectsOutput('El precio debe ser mayor que cero')->assertExitCode(1);
+
+        $this->assertDatabaseCount('productos', 0);
+    }
+
     private function crearProducto(int $stock): Producto
     {
         $producto = new Producto;
