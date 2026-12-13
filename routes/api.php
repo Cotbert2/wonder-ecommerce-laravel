@@ -16,5 +16,6 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/productos/{producto}/reposiciones', [InventarioController::class, 'reponer'])->middleware('can:ajustar-stock');
     Route::post('/productos/{producto}/retiros', [InventarioController::class, 'retirar'])->middleware('can:ajustar-stock');
     Route::get('/movimientos', [MovimientoController::class, 'index'])->middleware('can:consultar-inventario');
+    Route::get('/movimientos/exportar', [MovimientoController::class, 'exportar'])->middleware('can:consultar-inventario');
     Route::post('/productos/{producto}/compras', [CompraController::class, 'store'])->middleware('can:comprar');
 });

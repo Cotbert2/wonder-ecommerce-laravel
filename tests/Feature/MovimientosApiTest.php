@@ -8,11 +8,12 @@ use App\Models\User;
 use App\Services\InventarioService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Tests\CapturaLogs;
 use Tests\TestCase;
 
 class MovimientosApiTest extends TestCase
 {
-    use RefreshDatabase;
+    use CapturaLogs, RefreshDatabase;
 
     private User $bodeguero;
 
@@ -72,6 +73,46 @@ class MovimientosApiTest extends TestCase
         $this->actingAs($this->bodeguero, 'api')
             ->getJson('/api/movimientos?desde=2026-12-10&hasta=2026-12-01')
             ->assertJsonPath('errors.hasta.0', 'La fecha final no puede ser anterior a la fecha inicial.');
+    }
+
+    public function test_the_history_downloads_as_a_utf8_csv_with_the_same_filters(): void
+    {
+        $this->capturarLogs();
+        $monitor = $this->crearProducto('Monitor ñandú');
+        $this->ajustarEn('2026-12-01 10:00:00', $monitor, 'Fuera del rango');
+        $this->ajustarEn('2026-12-02 10:30:00', $monitor, 'Llegada de proveedor, lote 7');
+
+        $respuesta = $this->actingAs($this->bodeguero, 'api')
+            ->get('/api/movimientos/exportar?desde=2026-12-02&hasta=2026-12-02')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
+            ->assertDownload();
+
+        $lineas = explode("\n", trim($respuesta->streamedContent()));
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $lineas[0]);
+        $this->assertSame('Fecha,Producto,Tipo,Cantidad,"Stock resultante",Motivo,Responsable', substr($lineas[0], 3));
+        $this->assertCount(2, $lineas);
+        $this->assertSame('"2026-12-02 10:30:00","Monitor ñandú",Reposición,1,7,"Llegada de proveedor, lote 7","Bodega Nexo"', $lineas[1]);
+        $this->assertSame(1, $this->registro('Historial de inventario exportado')->context['filas']);
+    }
+
+    public function test_the_csv_neutralizes_cells_that_look_like_formulas(): void
+    {
+        $producto = $this->crearProducto('=HYPERLINK("http://ejemplo.invalido","clic")');
+        app(InventarioService::class)->reponer($producto, $this->bodeguero, 1, '+SUM(A1:A9)');
+        app(InventarioService::class)->reponer($producto, $this->bodeguero, 1, '@cmd');
+
+        $contenido = $this->actingAs($this->bodeguero, 'api')->get('/api/movimientos/exportar')->streamedContent();
+
+        $this->assertStringContainsString('"\'=HYPERLINK(""http://ejemplo.invalido"",""clic"")"', $contenido);
+        $this->assertStringContainsString("'+SUM(A1:A9)", $contenido);
+        $this->assertStringContainsString("'@cmd", $contenido);
+        $this->assertStringNotContainsString(',=HYPERLINK', $contenido);
+    }
+
+    public function test_customers_cannot_export_the_history(): void
+    {
+        $this->actingAs(User::factory()->create(), 'api')->get('/api/movimientos/exportar')->assertForbidden();
     }
 
     public function test_administrators_can_read_the_history_but_customers_cannot(): void
