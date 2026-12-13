@@ -57,6 +57,19 @@ class AuthApiTest extends TestCase
         $this->postJson('/api/login', ['email' => 'ana@nexo.test', 'password' => 'secreto123'])->assertTooManyRequests();
     }
 
+    public function test_the_login_limit_of_one_account_does_not_block_another(): void
+    {
+        User::factory()->create(['email' => 'ana@nexo.test', 'password' => 'secreto123']);
+        User::factory()->administrador()->create(['email' => 'admin@nexo.test', 'password' => 'secreto123']);
+
+        foreach (range(1, 5) as $intento) {
+            $this->postJson('/api/login', ['email' => 'ana@nexo.test', 'password' => 'otra']);
+        }
+
+        $this->postJson('/api/login', ['email' => 'ANA@nexo.test', 'password' => 'secreto123'])->assertTooManyRequests();
+        $this->postJson('/api/login', ['email' => 'admin@nexo.test', 'password' => 'secreto123'])->assertOk();
+    }
+
     public function test_me_requires_a_token(): void
     {
         $this->getJson('/api/me')->assertUnauthorized();
