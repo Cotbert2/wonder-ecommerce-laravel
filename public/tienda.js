@@ -1,4 +1,174 @@
 const configuracion = document.body.dataset;
+const aviso = document.getElementById('aviso');
+const error = document.getElementById('error');
+const formLogin = document.getElementById('form-login');
+const sesionActiva = document.getElementById('sesion-activa');
+const botonCerrarSesion = document.getElementById('cerrar-sesion');
+const nombresDeRol = { administrador: 'Administrador', bodeguero: 'Bodeguero', cliente: 'Cliente' };
+
+const sesion = { token: localStorage.getItem('nexo.token'), usuario: null };
+
+async function api(metodo, ruta, datos) {
+    const cabeceras = { Accept: 'application/json' };
+
+    if (datos !== undefined) {
+        cabeceras['Content-Type'] = 'application/json';
+    }
+
+    if (sesion.token) {
+        cabeceras.Authorization = 'Bearer ' + sesion.token;
+    }
+
+    let respuesta;
+
+    try {
+        respuesta = await fetch('/api' + ruta, {
+            method: metodo,
+            headers: cabeceras,
+            body: datos === undefined ? undefined : JSON.stringify(datos),
+        });
+    } catch {
+        return { estado: 0, cuerpo: {} };
+    }
+
+    const cuerpo = await respuesta.json().catch(() => ({}));
+
+    if (respuesta.status === 401 && ruta !== '/login') {
+        olvidarSesion();
+    }
+
+    return { estado: respuesta.status, cuerpo };
+}
+
+function mensajeDeError(estado, cuerpo) {
+    if (estado === 422) {
+        const errores = Object.values(cuerpo.errors ?? {}).flat();
+
+        return errores[0] ?? cuerpo.message ?? 'Revisa los datos ingresados.';
+    }
+
+    if (estado === 401) {
+        return 'Tu sesión expiró. Inicia sesión de nuevo.';
+    }
+
+    if (estado === 403) {
+        return 'Tu rol no permite realizar esta acción.';
+    }
+
+    if (estado === 429) {
+        return 'Demasiados intentos. Espera un minuto y vuelve a intentarlo.';
+    }
+
+    if (estado === 0) {
+        return 'No se pudo conectar con el servidor. Revisa tu conexión.';
+    }
+
+    // Server failures never reach the user verbatim; the details stay in the log.
+    return 'Ocurrió un problema inesperado. Intenta de nuevo en unos minutos.';
+}
+
+function avisar(texto) {
+    error.hidden = true;
+    aviso.textContent = texto;
+}
+
+function mostrarError(texto) {
+    aviso.textContent = '';
+    error.textContent = texto;
+    error.hidden = false;
+}
+
+async function enviar(formulario, accion) {
+    const boton = formulario.querySelector('button[type="submit"]');
+    boton.disabled = true;
+
+    try {
+        await accion();
+    } finally {
+        boton.disabled = false;
+    }
+}
+
+function pintarSesion() {
+    const usuario = sesion.usuario;
+
+    formLogin.hidden = Boolean(usuario);
+    sesionActiva.hidden = !usuario;
+    document.getElementById('account-title').textContent = usuario ? 'Sesión activa' : 'Inicia sesión';
+
+    if (usuario) {
+        document.getElementById('sesion-nombre').textContent = usuario.nombre;
+        document.getElementById('sesion-rol').textContent = nombresDeRol[usuario.rol] ?? usuario.rol;
+    }
+
+    document.querySelectorAll('[data-rol]').forEach((elemento) => {
+        elemento.hidden = !usuario || !elemento.dataset.rol.split(' ').includes(usuario.rol);
+    });
+
+    document.querySelectorAll('[data-sin-rol]').forEach((elemento) => {
+        elemento.hidden = Boolean(usuario) && elemento.dataset.sinRol.split(' ').includes(usuario.rol);
+    });
+}
+
+function guardarSesion(token, usuario) {
+    sesion.token = token;
+    sesion.usuario = usuario;
+    localStorage.setItem('nexo.token', token);
+    pintarSesion();
+}
+
+function olvidarSesion() {
+    sesion.token = null;
+    sesion.usuario = null;
+    localStorage.removeItem('nexo.token');
+    pintarSesion();
+}
+
+formLogin.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+
+    enviar(formLogin, async () => {
+        const { estado, cuerpo } = await api('POST', '/login', {
+            email: formLogin.email.value.trim(),
+            password: formLogin.password.value,
+        });
+
+        if (estado !== 200) {
+            mostrarError(estado === 401 ? cuerpo.message : mensajeDeError(estado, cuerpo));
+
+            return;
+        }
+
+        formLogin.reset();
+        guardarSesion(cuerpo.access_token, cuerpo.usuario);
+        avisar('Hola, ' + cuerpo.usuario.nombre + '. Iniciaste sesión como ' + (nombresDeRol[cuerpo.usuario.rol] ?? cuerpo.usuario.rol).toLowerCase() + '.');
+    });
+});
+
+botonCerrarSesion.addEventListener('click', async () => {
+    botonCerrarSesion.disabled = true;
+    await api('POST', '/logout');
+    botonCerrarSesion.disabled = false;
+    olvidarSesion();
+    avisar('Cerraste sesión.');
+});
+
+async function recuperarSesion() {
+    pintarSesion();
+
+    if (!sesion.token) {
+        return;
+    }
+
+    const { estado, cuerpo } = await api('GET', '/me');
+
+    if (estado === 200) {
+        sesion.usuario = cuerpo;
+        pintarSesion();
+    }
+}
+
+recuperarSesion();
 
 const echo = new Echo({
     broadcaster: 'reverb',
@@ -16,9 +186,9 @@ echo.channel('tienda').listen('CompraRealizada', (evento) => {
         stock.textContent = evento.stock;
     }
 
-    document.getElementById('aviso').textContent = 'Se ha realizado una compra';
+    avisar('Se ha realizado una compra');
 });
 
 echo.channel('tienda').listen('ProductoCreado', (evento) => {
-    document.getElementById('aviso').textContent = 'Nuevo producto registrado: ' + evento.nombre;
+    avisar('Nuevo producto registrado: ' + evento.nombre);
 });
