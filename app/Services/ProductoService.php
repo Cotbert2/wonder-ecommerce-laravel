@@ -8,10 +8,16 @@ use App\Exceptions\PrecioInvalidoException;
 use App\Exceptions\StockInvalidoException;
 use App\Models\Producto;
 use Illuminate\Broadcasting\BroadcastException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 class ProductoService
 {
+    public function catalogo(): Collection
+    {
+        return Producto::query()->orderBy('id')->get();
+    }
+
     public function crear(string $nombre, string $descripcion, float $precio, int $stock): Producto
     {
         $datos = ['nombre' => $nombre, 'precio' => $precio, 'stock' => $stock];
