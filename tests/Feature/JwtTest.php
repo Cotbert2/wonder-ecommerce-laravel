@@ -20,6 +20,18 @@ class JwtTest extends TestCase
         $this->assertSame($usuario->id, auth('api')->setToken($token)->user()->id);
     }
 
+    public function test_the_token_carries_the_name_and_role(): void
+    {
+        $usuario = User::factory()->bodeguero()->create(['name' => 'Bodega Nexo']);
+
+        $token = auth('api')->login($usuario);
+        $payload = auth('api')->setToken($token)->getPayload();
+
+        $this->assertSame('Bodega Nexo', $payload->get('name'));
+        $this->assertSame('bodeguero', $payload->get('rol'));
+        $this->assertSame((string) $usuario->id, (string) $payload->get('sub'));
+    }
+
     public function test_a_token_is_rejected_after_logout(): void
     {
         $token = auth('api')->login(User::factory()->create());
