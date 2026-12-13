@@ -82,6 +82,16 @@ class TiendaTest extends TestCase
             ->assertDontSee('/productos/crear', false);
     }
 
+    public function test_the_stock_adjustment_panel_lists_products_alphabetically_for_warehouse_staff(): void
+    {
+        $this->crearProducto()->forceFill(['nombre' => 'teclado'])->save();
+        $this->crearProducto()->forceFill(['nombre' => 'Audífonos'])->save();
+
+        $this->get('/tienda')->assertOk()
+            ->assertSee('id="ajuste" class="account-card" aria-labelledby="adjust-title" data-rol="bodeguero" hidden', false)
+            ->assertSeeInOrder(['<option value="2">Audífonos</option>', '<option value="1">teclado</option>'], false);
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();

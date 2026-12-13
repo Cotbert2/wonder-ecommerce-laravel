@@ -99,6 +99,27 @@
                     </div>
                 </section>
 
+                <section id="ajuste" class="account-card" aria-labelledby="adjust-title" data-rol="bodeguero" hidden>
+                    <p class="eyebrow section-eyebrow">BODEGA</p>
+                    <h2 id="adjust-title" class="account-title">Ajustar stock</h2>
+                    <form id="form-ajuste" class="login-form">
+                        <label for="ajuste-producto">Producto<select id="ajuste-producto" name="producto" required>
+                            @foreach ($productos->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE) as $producto)
+                                <option value="{{ $producto->id }}">{{ $producto->nombre }}</option>
+                            @endforeach
+                        </select></label>
+                        <div class="form-row">
+                            <label for="ajuste-tipo">Movimiento<select id="ajuste-tipo" name="tipo" required>
+                                <option value="reposicion">Reposición</option>
+                                <option value="retiro">Retiro</option>
+                            </select></label>
+                            <label for="ajuste-cantidad">Cantidad<input id="ajuste-cantidad" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
+                        </div>
+                        <label for="ajuste-motivo">Motivo<input id="ajuste-motivo" name="motivo" placeholder="Motivo del ajuste" maxlength="255" required></label>
+                        <button class="button button-dark" type="submit">Guardar ajuste <span aria-hidden="true">↗</span></button>
+                    </form>
+                </section>
+
                 <aside id="registro" class="registration-panel" aria-labelledby="registration-title" data-rol="administrador" hidden>
                     <div class="panel-icon" aria-hidden="true">＋</div>
                     <p class="eyebrow section-eyebrow">HAZ CRECER EL CATÁLOGO</p>
