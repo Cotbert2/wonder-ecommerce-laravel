@@ -7,6 +7,7 @@ use App\Exceptions\CantidadInvalidaException;
 use App\Exceptions\DatoObligatorioException;
 use App\Exceptions\ProductoSinStockException;
 use App\Exceptions\StockInsuficienteException;
+use App\Exceptions\TotalExcedidoException;
 use App\Models\Compra;
 use App\Models\Producto;
 use Illuminate\Broadcasting\BroadcastException;
@@ -15,6 +16,8 @@ use Illuminate\Support\Facades\Log;
 
 class CompraService
 {
+    public const TOTAL_MAXIMO = 999999.99;
+
     public function comprar(Producto $producto, string $comprador, int $cantidad, string $direccion): void
     {
         $datos = ['producto' => $producto->getKey(), 'comprador' => $comprador, 'cantidad' => $cantidad];
@@ -53,6 +56,12 @@ class CompraService
             }
 
             $total = $productoBloqueado->precio * $cantidad;
+
+            if ($total > self::TOTAL_MAXIMO) {
+                Log::channel('tienda')->warning('Compra rechazada: total excedido', $datos + ['total' => $total]);
+
+                throw new TotalExcedidoException(self::TOTAL_MAXIMO);
+            }
 
             $compra = new Compra;
             $compra->producto_id = $productoBloqueado->id;

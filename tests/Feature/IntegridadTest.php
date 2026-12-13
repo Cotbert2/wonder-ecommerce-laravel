@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Events\CompraRealizada;
+use App\Exceptions\TotalExcedidoException;
 use App\Models\Producto;
 use App\Services\CompraService;
 use Illuminate\Database\QueryException;
@@ -31,12 +32,27 @@ class IntegridadTest extends TestCase
         $producto->delete();
     }
 
-    private function crearProducto(int $stock): Producto
+    public function test_a_purchase_whose_total_exceeds_the_maximum_is_rejected_without_changes(): void
+    {
+        $producto = $this->crearProducto(3, 600000);
+
+        try {
+            app(CompraService::class)->comprar($producto, 'Ana', 2, 'Calle Principal 123');
+            $this->fail('Una compra de $1,200,000.00 debe rechazarse.');
+        } catch (TotalExcedidoException $e) {
+            $this->assertSame('El total de la compra no puede superar $999,999.99', $e->getMessage());
+        }
+
+        $this->assertDatabaseCount('compras', 0);
+        $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 3]);
+    }
+
+    private function crearProducto(int $stock, float $precio = 100): Producto
     {
         $producto = new Producto;
         $producto->nombre = 'Monitor';
         $producto->descripcion = 'Monitor de escritorio';
-        $producto->precio = 100;
+        $producto->precio = $precio;
         $producto->stock = $stock;
         $producto->save();
 
