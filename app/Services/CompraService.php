@@ -15,6 +15,7 @@ use App\Models\MovimientoStock;
 use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -25,6 +26,11 @@ class CompraService
     public const TOTAL_MAXIMO = 999999.99;
 
     public function __construct(private AlertaStockService $alertas) {}
+
+    public function historialDe(User $usuario): Collection
+    {
+        return Compra::query()->where('user_id', $usuario->getKey())->orderByDesc('created_at')->orderByDesc('id')->get();
+    }
 
     public function comprar(Producto $producto, User $comprador, int $cantidad, string $direccion): Compra
     {

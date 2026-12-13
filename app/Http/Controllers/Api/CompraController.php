@@ -12,9 +12,9 @@ use Illuminate\Http\Request;
 
 class CompraController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(CompraService $servicio): JsonResponse
     {
-        $compras = Compra::query()->where('user_id', auth('api')->id())->orderByDesc('created_at')->orderByDesc('id')->get();
+        $compras = $servicio->historialDe(auth('api')->user());
 
         return response()->json(['compras' => $compras->map(fn (Compra $compra) => $this->datosDe($compra))]);
     }
