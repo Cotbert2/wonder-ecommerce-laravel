@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\TiendaException;
 use App\Http\Controllers\Controller;
+use App\Models\Compra;
 use App\Models\Producto;
 use App\Services\CompraService;
 use Illuminate\Http\JsonResponse;
@@ -11,6 +12,18 @@ use Illuminate\Http\Request;
 
 class CompraController extends Controller
 {
+    public function index(): JsonResponse
+    {
+        $compras = Compra::query()->where('user_id', auth('api')->id())->orderByDesc('created_at')->orderByDesc('id')->get();
+
+        return response()->json(['compras' => $compras->map(fn (Compra $compra) => $this->datosDe($compra))]);
+    }
+
+    public function show(Compra $compra): JsonResponse
+    {
+        return response()->json($this->datosDe($compra));
+    }
+
     public function store(Request $request, Producto $producto, CompraService $servicio): JsonResponse
     {
         $datos = $request->validate([
@@ -31,15 +44,22 @@ class CompraController extends Controller
 
         return response()->json([
             'message' => 'Compra registrada.',
-            'compra' => [
-                'id' => $compra->id,
-                'producto_id' => $compra->producto_id,
-                'producto' => $compra->nombre_producto,
-                'cantidad' => $compra->cantidad,
-                'total' => $compra->total,
-                'direccion' => $compra->direccion,
-            ],
+            'compra' => $this->datosDe($compra),
             'stock' => $producto->refresh()->stock,
         ], 201);
+    }
+
+    private function datosDe(Compra $compra): array
+    {
+        return [
+            'id' => $compra->id,
+            'fecha' => $compra->created_at->format('Y-m-d H:i'),
+            'producto_id' => $compra->producto_id,
+            'producto' => $compra->nombre_producto,
+            'cantidad' => $compra->cantidad,
+            'precio_unitario' => $compra->precio_unitario,
+            'total' => $compra->total,
+            'direccion' => $compra->direccion,
+        ];
     }
 }
