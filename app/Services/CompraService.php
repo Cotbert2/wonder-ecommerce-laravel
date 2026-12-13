@@ -24,6 +24,8 @@ class CompraService
 {
     public const TOTAL_MAXIMO = 999999.99;
 
+    public function __construct(private AlertaStockService $alertas) {}
+
     public function comprar(Producto $producto, User $comprador, int $cantidad, string $direccion): Compra
     {
         $datos = ['producto' => $producto->getKey(), 'usuario' => $comprador->getKey(), 'cantidad' => $cantidad];
@@ -96,6 +98,8 @@ class CompraService
             'total' => $compra->total,
             'stock_restante' => $productoComprado->stock,
         ]);
+
+        $this->alertas->revisar($productoComprado, $productoComprado->stock + $cantidad, $productoComprado->stock);
 
         try {
             Mail::to($comprador)->queue(new ComprobanteCompra($compra));
