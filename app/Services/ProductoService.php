@@ -7,24 +7,35 @@ use App\Exceptions\DatoObligatorioException;
 use App\Exceptions\PrecioInvalidoException;
 use App\Exceptions\StockInvalidoException;
 use App\Models\Producto;
+use Illuminate\Support\Facades\Log;
 
 class ProductoService
 {
     public function crear(string $nombre, string $descripcion, float $precio, int $stock): void
     {
+        $datos = ['nombre' => $nombre, 'precio' => $precio, 'stock' => $stock];
+
         if (trim($nombre) === '') {
+            Log::channel('tienda')->warning('Producto rechazado: nombre vacío', $datos);
+
             throw new DatoObligatorioException('nombre');
         }
 
         if (trim($descripcion) === '') {
+            Log::channel('tienda')->warning('Producto rechazado: descripción vacía', $datos);
+
             throw new DatoObligatorioException('descripción');
         }
 
         if ($precio <= 0) {
+            Log::channel('tienda')->warning('Producto rechazado: precio inválido', $datos);
+
             throw new PrecioInvalidoException;
         }
 
         if ($stock < 0) {
+            Log::channel('tienda')->warning('Producto rechazado: stock negativo', $datos);
+
             throw new StockInvalidoException;
         }
 
@@ -34,6 +45,8 @@ class ProductoService
         $producto->precio = $precio;
         $producto->stock = $stock;
         $producto->save();
+
+        Log::channel('tienda')->info('Producto registrado', ['producto' => $producto->id] + $datos);
 
         ProductoCreado::dispatch($producto->id, $producto->nombre);
     }
