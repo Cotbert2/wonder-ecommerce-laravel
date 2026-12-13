@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Event;
 use RuntimeException;
 use Tests\TestCase;
 
-class ExampleTest extends TestCase
+class TiendaTest extends TestCase
 {
     use RefreshDatabase;
 
