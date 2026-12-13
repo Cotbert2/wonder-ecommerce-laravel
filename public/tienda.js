@@ -109,6 +109,10 @@ function pintarSesion() {
         prepararFiltros();
     }
 
+    if (usuario?.rol === 'administrador') {
+        cargarResumen();
+    }
+
     if (usuario?.rol === 'cliente') {
         cargarMisCompras();
     } else {
@@ -411,6 +415,137 @@ async function cargarMisCompras() {
 buscarMisCompras.addEventListener('input', pintarMisCompras);
 ordenMisCompras.addEventListener('change', pintarMisCompras);
 
+const graficoVentas = document.getElementById('ventas-dias');
+const tooltipVentas = document.getElementById('ventas-tooltip');
+const botonActualizarVentas = document.getElementById('actualizar-ventas');
+
+function dinero(valor) {
+    return '$' + Number(valor).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function diaCorto(fecha) {
+    const [, mes, dia] = fecha.split('-');
+
+    return dia + '/' + mes;
+}
+
+function textoDeDia(dia) {
+    return diaCorto(dia.fecha) + ': ' + dia.compras + (dia.compras === 1 ? ' compra, ' : ' compras, ') + dinero(dia.total);
+}
+
+function elementoDeLista(nombre, detalle, claseDetalle) {
+    const item = document.createElement('li');
+    const izquierda = document.createElement('span');
+    const derecha = document.createElement('span');
+    izquierda.className = nombre.clase;
+    izquierda.textContent = nombre.texto;
+    derecha.className = claseDetalle;
+    derecha.textContent = detalle;
+    item.append(izquierda, derecha);
+
+    return item;
+}
+
+function pintarGraficoVentas(dias) {
+    const maximo = Math.max(...dias.map((dia) => Number(dia.total)));
+    const indiceMaximo = dias.findIndex((dia) => Number(dia.total) === maximo);
+
+    graficoVentas.replaceChildren(...dias.map((dia, indice) => {
+        const columna = document.createElement('div');
+        const barra = document.createElement('span');
+        columna.className = 'bar-column';
+        columna.tabIndex = 0;
+        columna.setAttribute('aria-label', textoDeDia(dia));
+        barra.className = 'bar';
+        barra.style.height = maximo > 0 ? (Number(dia.total) / maximo) * 85 + '%' : '0';
+
+        // Only the peak carries a value label; the rest is read from the tooltip or the table.
+        if (maximo > 0 && indice === indiceMaximo) {
+            const valor = document.createElement('span');
+            valor.className = 'bar-value';
+            valor.textContent = dinero(dia.total);
+            columna.append(valor);
+        }
+
+        const mostrar = () => {
+            tooltipVentas.textContent = textoDeDia(dia);
+            tooltipVentas.hidden = false;
+            const centro = columna.offsetLeft + columna.offsetWidth / 2 + graficoVentas.offsetLeft;
+            const mitad = tooltipVentas.offsetWidth / 2;
+            const ancho = graficoVentas.parentElement.clientWidth;
+            tooltipVentas.style.left = Math.min(Math.max(centro, mitad + 8), ancho - mitad - 8) + 'px';
+        };
+        columna.addEventListener('mouseenter', mostrar);
+        columna.addEventListener('focus', mostrar);
+        columna.addEventListener('mouseleave', () => { tooltipVentas.hidden = true; });
+        columna.addEventListener('blur', () => { tooltipVentas.hidden = true; });
+        columna.append(barra);
+
+        return columna;
+    }));
+
+    document.getElementById('ventas-ejes').replaceChildren(...dias.map((dia) => {
+        const etiqueta = document.createElement('span');
+        etiqueta.textContent = diaCorto(dia.fecha);
+
+        return etiqueta;
+    }));
+
+    document.getElementById('ventas-dias-tabla').replaceChildren(...dias.map((dia) => {
+        const fila = document.createElement('tr');
+        [diaCorto(dia.fecha), dia.compras, dinero(dia.total)].forEach((valor) => {
+            const celda = document.createElement('td');
+            celda.textContent = String(valor);
+            fila.append(celda);
+        });
+
+        return fila;
+    }));
+}
+
+async function cargarResumen() {
+    const { estado, cuerpo, referencia } = await api('GET', '/ventas/resumen');
+
+    if (estado !== 200) {
+        mostrarError(mensajeDeError(estado, cuerpo, referencia));
+
+        return;
+    }
+
+    document.getElementById('kpi-compras').textContent = cuerpo.totales.compras.toLocaleString('en-US');
+    document.getElementById('kpi-unidades').textContent = cuerpo.totales.unidades.toLocaleString('en-US');
+    document.getElementById('kpi-ingresos').textContent = dinero(cuerpo.totales.ingresos);
+    pintarGraficoVentas(cuerpo.por_dia);
+
+    const masVendidos = document.getElementById('mas-vendidos');
+    masVendidos.replaceChildren(...cuerpo.mas_vendidos.map((fila) => elementoDeLista(
+        { clase: 'ranking-name', texto: fila.producto },
+        fila.unidades + (fila.unidades === 1 ? ' unidad · ' : ' unidades · ') + dinero(fila.total),
+        'ranking-detail',
+    )));
+
+    if (cuerpo.mas_vendidos.length === 0) {
+        masVendidos.replaceChildren(elementoDeLista({ clase: 'list-empty', texto: 'Todavía no hay ventas.' }, '', 'ranking-detail'));
+    }
+
+    const stockBajo = document.getElementById('stock-bajo');
+    stockBajo.replaceChildren(...cuerpo.stock_bajo.map((producto) => elementoDeLista(
+        { clase: 'stock-name', texto: producto.nombre },
+        producto.stock === 0 ? '✕ Agotado' : '⚠ ' + producto.stock + (producto.stock === 1 ? ' unidad' : ' unidades'),
+        'stock-status ' + (producto.stock === 0 ? 'stock-status-critical' : 'stock-status-warning'),
+    )));
+
+    if (cuerpo.stock_bajo.length === 0) {
+        stockBajo.replaceChildren(elementoDeLista({ clase: 'list-empty', texto: 'Todos los productos tienen stock suficiente.' }, '', 'stock-status'));
+    }
+}
+
+botonActualizarVentas.addEventListener('click', async () => {
+    botonActualizarVentas.disabled = true;
+    await cargarResumen();
+    botonActualizarVentas.disabled = false;
+});
+
 botonCerrarSesion.addEventListener('click', async () => {
     botonCerrarSesion.disabled = true;
     await api('POST', '/logout');
@@ -454,6 +589,10 @@ const echo = new Echo({
 
 echo.channel('tienda').listen('CompraRealizada', (evento) => {
     actualizarStock(evento.productoId, evento.stock);
+
+    if (sesion.usuario?.rol === 'administrador') {
+        cargarResumen();
+    }
 });
 
 echo.channel('tienda').listen('StockAjustado', (evento) => {
