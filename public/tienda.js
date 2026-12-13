@@ -201,6 +201,31 @@ formProducto.addEventListener('submit', (evento) => {
     });
 });
 
+const formAjuste = document.getElementById('form-ajuste');
+
+formAjuste.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+
+    enviar(formAjuste, async () => {
+        const esRetiro = formAjuste.tipo.value === 'retiro';
+        const { estado, cuerpo, referencia } = await api('POST', '/productos/' + formAjuste.producto.value + (esRetiro ? '/retiros' : '/reposiciones'), {
+            cantidad: formAjuste.cantidad.value,
+            motivo: formAjuste.motivo.value.trim(),
+        });
+
+        if (estado !== 201) {
+            mostrarError(mensajeDeError(estado, cuerpo, referencia));
+
+            return;
+        }
+
+        actualizarStock(cuerpo.movimiento.producto_id, cuerpo.stock);
+        formAjuste.cantidad.value = '';
+        formAjuste.motivo.value = '';
+        avisar((esRetiro ? 'Retiro registrado: −' : 'Reposición registrada: +') + cuerpo.movimiento.cantidad + ' ' + cuerpo.movimiento.producto + '. Stock actual: ' + cuerpo.stock + '.');
+    });
+});
+
 botonCerrarSesion.addEventListener('click', async () => {
     botonCerrarSesion.disabled = true;
     await api('POST', '/logout');
@@ -243,6 +268,10 @@ const echo = new Echo({
 });
 
 echo.channel('tienda').listen('CompraRealizada', (evento) => {
+    actualizarStock(evento.productoId, evento.stock);
+});
+
+echo.channel('tienda').listen('StockAjustado', (evento) => {
     actualizarStock(evento.productoId, evento.stock);
 });
 
