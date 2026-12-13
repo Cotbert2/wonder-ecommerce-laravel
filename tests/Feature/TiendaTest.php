@@ -114,6 +114,23 @@ class TiendaTest extends TestCase
             ->assertSee('Ver como tabla');
     }
 
+    public function test_cards_flag_low_and_exhausted_stock(): void
+    {
+        $this->crearProducto(10);
+        $this->crearProducto(1);
+        $this->crearProducto(0);
+
+        $html = $this->get('/tienda')->assertOk()
+            ->assertSee('data-umbral-stock="3"', false)
+            ->assertSee('<span data-unidades="2">unidad</span>', false)
+            ->assertSeeInOrder(['data-insignia="2"', '⚠ Pocas unidades', 'data-insignia="3"', '✕ Agotado'], false)
+            ->assertSee('id="buscar-producto"', false)
+            ->getContent();
+
+        $this->assertMatchesRegularExpression('/data-insignia="1"\s+hidden/', $html);
+        $this->assertDoesNotMatchRegularExpression('/data-insignia="2"\s+hidden/', $html);
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();

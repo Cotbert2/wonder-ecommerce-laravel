@@ -162,10 +162,36 @@ formLogin.addEventListener('submit', (evento) => {
 function actualizarStock(productoId, stock) {
     const elemento = document.getElementById('stock-' + productoId);
 
-    if (elemento) {
-        elemento.textContent = stock;
+    if (!elemento) {
+        return;
     }
+
+    elemento.textContent = stock;
+    document.querySelector('[data-unidades="' + productoId + '"]').textContent = stock === 1 ? 'unidad' : 'unidades';
+
+    const insignia = document.querySelector('[data-insignia="' + productoId + '"]');
+    insignia.hidden = stock > Number(configuracion.umbralStock);
+    insignia.className = 'stock-badge ' + (stock === 0 ? 'stock-badge-critical' : 'stock-badge-warning');
+    insignia.textContent = stock === 0 ? '✕ Agotado' : '⚠ Pocas unidades';
 }
+
+const buscarProducto = document.getElementById('buscar-producto');
+
+function sinTildes(texto) {
+    return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('es');
+}
+
+buscarProducto.addEventListener('input', () => {
+    const texto = sinTildes(buscarProducto.value.trim());
+    let visibles = 0;
+
+    document.querySelectorAll('.product-card').forEach((tarjeta) => {
+        tarjeta.hidden = !sinTildes(tarjeta.dataset.buscar).includes(texto);
+        visibles += tarjeta.hidden ? 0 : 1;
+    });
+
+    document.getElementById('catalogo-sin-resultados').hidden = visibles > 0;
+});
 
 document.querySelectorAll('.purchase-form').forEach((formulario) => {
     formulario.addEventListener('submit', (evento) => {

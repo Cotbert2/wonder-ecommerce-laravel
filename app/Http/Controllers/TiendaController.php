@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Producto;
+use App\Services\AlertaStockService;
 use Illuminate\View\View;
 
 class TiendaController extends Controller
@@ -11,6 +12,7 @@ class TiendaController extends Controller
     {
         return view('tienda.index', [
             'productos' => Producto::orderBy('id')->get(),
+            'umbralStock' => AlertaStockService::UMBRAL,
         ]);
     }
 }
