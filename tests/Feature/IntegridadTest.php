@@ -4,7 +4,9 @@ namespace Tests\Feature;
 
 use App\Events\CompraRealizada;
 use App\Exceptions\TotalExcedidoException;
+use App\Models\Compra;
 use App\Models\Producto;
+use App\Models\User;
 use App\Services\CompraService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,6 +32,24 @@ class IntegridadTest extends TestCase
         $this->expectException(QueryException::class);
 
         $producto->delete();
+    }
+
+    public function test_a_purchase_belongs_to_its_product_and_buyer(): void
+    {
+        $usuario = User::factory()->create();
+        $producto = $this->crearProducto(5);
+        $compra = new Compra;
+        $compra->producto_id = $producto->id;
+        $compra->user_id = $usuario->id;
+        $compra->nombre_producto = $producto->nombre;
+        $compra->comprador = $usuario->name;
+        $compra->cantidad = 1;
+        $compra->precio_unitario = 100;
+        $compra->total = 100;
+        $compra->save();
+
+        $this->assertTrue($compra->producto->is($producto));
+        $this->assertTrue($compra->usuario->is($usuario));
     }
 
     public function test_a_purchase_whose_total_exceeds_the_maximum_is_rejected_without_changes(): void
