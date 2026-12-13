@@ -176,6 +176,31 @@ document.querySelectorAll('.purchase-form').forEach((formulario) => {
     });
 });
 
+const formProducto = document.getElementById('form-producto');
+
+formProducto.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+
+    enviar(formProducto, async () => {
+        const { estado, cuerpo } = await api('POST', '/productos', {
+            nombre: formProducto.nombre.value.trim(),
+            descripcion: formProducto.descripcion.value.trim(),
+            precio: formProducto.precio.value,
+            stock: formProducto.stock.value,
+        });
+
+        if (estado !== 201) {
+            mostrarError(mensajeDeError(estado, cuerpo));
+
+            return;
+        }
+
+        // The catalog is rendered by the server, so a reload shows the new card; the notice survives it.
+        sessionStorage.setItem('nexo.aviso', 'Producto registrado: ' + cuerpo.producto.nombre + '.');
+        window.location.reload();
+    });
+});
+
 botonCerrarSesion.addEventListener('click', async () => {
     botonCerrarSesion.disabled = true;
     await api('POST', '/logout');
@@ -186,6 +211,13 @@ botonCerrarSesion.addEventListener('click', async () => {
 
 async function recuperarSesion() {
     pintarSesion();
+
+    const avisoPendiente = sessionStorage.getItem('nexo.aviso');
+
+    if (avisoPendiente) {
+        sessionStorage.removeItem('nexo.aviso');
+        avisar(avisoPendiente);
+    }
 
     if (!sesion.token) {
         return;
