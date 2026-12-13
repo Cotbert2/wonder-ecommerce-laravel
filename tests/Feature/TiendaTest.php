@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Events\CompraRealizada;
 use App\Events\ProductoCreado;
+use App\Exceptions\ProductoSinStockException;
 use App\Models\Producto;
 use App\Services\CompraService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -121,7 +122,7 @@ class TiendaTest extends TestCase
             'comprador' => 'Diany',
             'cantidad' => 2,
             'direccion' => 'Calle Principal 123',
-        ])->assertRedirect('/tienda')->assertSessionHas('error', 'No hay suficiente stock');
+        ])->assertRedirect('/tienda')->assertSessionHas('error', 'No hay suficiente stock, queda 1 unidad');
 
         $this->assertDatabaseCount('compras', 0);
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 1]);
@@ -137,7 +138,7 @@ class TiendaTest extends TestCase
         try {
             $servicio->comprar($producto, 'Andrea', 1, 'Calle Secundaria 456');
             $this->fail('La segunda compra no debe usar el stock anterior.');
-        } catch (RuntimeException $exception) {
+        } catch (ProductoSinStockException $exception) {
             $this->assertSame('El producto no tiene stock disponible', $exception->getMessage());
         }
 

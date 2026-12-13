@@ -3,36 +3,39 @@
 namespace App\Services;
 
 use App\Events\CompraRealizada;
+use App\Exceptions\CantidadInvalidaException;
+use App\Exceptions\DatoObligatorioException;
+use App\Exceptions\ProductoSinStockException;
+use App\Exceptions\StockInsuficienteException;
 use App\Models\Compra;
 use App\Models\Producto;
 use Illuminate\Support\Facades\DB;
-use RuntimeException;
 
 class CompraService
 {
     public function comprar(Producto $producto, string $comprador, int $cantidad, string $direccion): void
     {
         if (trim($comprador) === '') {
-            throw new RuntimeException('El nombre del comprador no puede estar vacío');
+            throw new DatoObligatorioException('comprador');
         }
 
         if ($cantidad <= 0) {
-            throw new RuntimeException('La cantidad debe ser mayor que cero');
+            throw new CantidadInvalidaException;
         }
 
         if (trim($direccion) === '') {
-            throw new RuntimeException('La dirección no puede estar vacía');
+            throw new DatoObligatorioException('dirección');
         }
 
         $productoComprado = DB::transaction(function () use ($producto, $comprador, $cantidad, $direccion): Producto {
             $productoBloqueado = Producto::query()->lockForUpdate()->findOrFail($producto->getKey());
 
             if ($productoBloqueado->stock <= 0) {
-                throw new RuntimeException('El producto no tiene stock disponible');
+                throw new ProductoSinStockException;
             }
 
             if ($cantidad > $productoBloqueado->stock) {
-                throw new RuntimeException('No hay suficiente stock');
+                throw new StockInsuficienteException($productoBloqueado->stock);
             }
 
             $total = $productoBloqueado->precio * $cantidad;
