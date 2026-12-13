@@ -7,6 +7,8 @@ services:
       POSTGRES_USER: ecommerce
       POSTGRES_PASSWORD: ecommerce
       POSTGRES_DB: ecommerce
+    volumes:
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ecommerce -d ecommerce"]
       interval: 5s
@@ -40,3 +42,6 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+volumes:
+  pgdata:
