@@ -26,6 +26,10 @@ fill_secret REVERB_APP_ID
 fill_secret REVERB_APP_KEY
 fill_secret REVERB_APP_SECRET
 
+if ! grep -q '^JWT_SECRET=.' .env; then
+    php artisan jwt:secret --force
+fi
+
 php artisan migrate --force
 php artisan db:seed --force
 
