@@ -10,31 +10,44 @@ use App\Exceptions\StockInsuficienteException;
 use App\Models\Compra;
 use App\Models\Producto;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class CompraService
 {
     public function comprar(Producto $producto, string $comprador, int $cantidad, string $direccion): void
     {
+        $datos = ['producto' => $producto->getKey(), 'comprador' => $comprador, 'cantidad' => $cantidad];
+
         if (trim($comprador) === '') {
+            Log::channel('tienda')->warning('Compra rechazada: comprador vacío', $datos);
+
             throw new DatoObligatorioException('comprador');
         }
 
         if ($cantidad <= 0) {
+            Log::channel('tienda')->warning('Compra rechazada: cantidad inválida', $datos);
+
             throw new CantidadInvalidaException;
         }
 
         if (trim($direccion) === '') {
+            Log::channel('tienda')->warning('Compra rechazada: dirección vacía', $datos);
+
             throw new DatoObligatorioException('dirección');
         }
 
-        $productoComprado = DB::transaction(function () use ($producto, $comprador, $cantidad, $direccion): Producto {
+        [$compra, $productoComprado] = DB::transaction(function () use ($producto, $comprador, $cantidad, $direccion, $datos): array {
             $productoBloqueado = Producto::query()->lockForUpdate()->findOrFail($producto->getKey());
 
             if ($productoBloqueado->stock <= 0) {
+                Log::channel('tienda')->warning('Compra rechazada: producto sin stock', $datos);
+
                 throw new ProductoSinStockException;
             }
 
             if ($cantidad > $productoBloqueado->stock) {
+                Log::channel('tienda')->warning('Compra rechazada: stock insuficiente', $datos + ['stock_disponible' => $productoBloqueado->stock]);
+
                 throw new StockInsuficienteException($productoBloqueado->stock);
             }
 
@@ -53,8 +66,15 @@ class CompraService
             $productoBloqueado->stock = $productoBloqueado->stock - $cantidad;
             $productoBloqueado->save();
 
-            return $productoBloqueado;
+            return [$compra, $productoBloqueado];
         });
+
+        // Logged after the commit so a rolled back purchase is never reported as done.
+        Log::channel('tienda')->info('Compra realizada', $datos + [
+            'compra' => $compra->id,
+            'total' => $compra->total,
+            'stock_restante' => $productoComprado->stock,
+        ]);
 
         CompraRealizada::dispatch($productoComprado->id, $cantidad, $productoComprado->stock);
     }
