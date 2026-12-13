@@ -52,6 +52,12 @@ return [
 
     'channels' => [
 
+        'tienda' => [
+            'driver' => 'single',
+            'path' => env('LOG_TIENDA_PATH', storage_path('logs/tienda.log')),
+            'level' => 'info',
+        ],
+
         'stack' => [
             'driver' => 'stack',
             'channels' => explode(',', (string) env('LOG_STACK', 'single')),
