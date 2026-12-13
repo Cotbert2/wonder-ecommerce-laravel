@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\CompraRealizada;
 use App\Events\ProductoCreado;
 use App\Models\Producto;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
@@ -23,25 +24,27 @@ class ComandosTest extends TestCase
     public function test_the_comprar_command_registers_a_purchase_with_its_address(): void
     {
         $producto = $this->crearProducto(5);
+        $cliente = User::factory()->create(['email' => 'ana@nexo.test', 'name' => 'Ana Torres']);
 
         $this->artisan('comprar', [
             'producto' => $producto->id,
-            'comprador' => 'Soporte',
+            'email' => 'ana@nexo.test',
             'cantidad' => 2,
             'direccion' => 'Calle Principal 123',
         ])->expectsOutput('Compra registrada')->assertExitCode(0);
 
-        $this->assertDatabaseHas('compras', ['producto_id' => $producto->id, 'cantidad' => 2, 'direccion' => 'Calle Principal 123']);
+        $this->assertDatabaseHas('compras', ['producto_id' => $producto->id, 'user_id' => $cliente->id, 'comprador' => 'Ana Torres', 'cantidad' => 2, 'direccion' => 'Calle Principal 123']);
         $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 3]);
     }
 
     public function test_the_comprar_command_shows_business_errors_and_fails(): void
     {
         $producto = $this->crearProducto(1);
+        User::factory()->create(['email' => 'ana@nexo.test']);
 
         $this->artisan('comprar', [
             'producto' => $producto->id,
-            'comprador' => 'Soporte',
+            'email' => 'ana@nexo.test',
             'cantidad' => 5,
             'direccion' => 'Calle Principal 123',
         ])->expectsOutput('No hay suficiente stock, queda 1 unidad')->assertExitCode(1);

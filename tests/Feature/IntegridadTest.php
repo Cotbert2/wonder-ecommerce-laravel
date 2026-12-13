@@ -27,7 +27,7 @@ class IntegridadTest extends TestCase
     public function test_a_product_with_purchases_cannot_be_deleted(): void
     {
         $producto = $this->crearProducto(5);
-        app(CompraService::class)->comprar($producto, 'Ana', 1, 'Calle Principal 123');
+        app(CompraService::class)->comprar($producto, User::factory()->create(), 1, 'Calle Principal 123');
 
         $this->expectException(QueryException::class);
 
@@ -57,7 +57,7 @@ class IntegridadTest extends TestCase
         $producto = $this->crearProducto(3, 600000);
 
         try {
-            app(CompraService::class)->comprar($producto, 'Ana', 2, 'Calle Principal 123');
+            app(CompraService::class)->comprar($producto, User::factory()->create(), 2, 'Calle Principal 123');
             $this->fail('Una compra de $1,200,000.00 debe rechazarse.');
         } catch (TotalExcedidoException $e) {
             $this->assertSame('El total de la compra no puede superar $999,999.99', $e->getMessage());

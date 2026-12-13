@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\TiendaException;
 use App\Models\Producto;
-use App\Services\CompraService;
 use App\Services\ProductoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,33 +40,6 @@ class TiendaController extends Controller
 
         try {
             $servicio->crear($nombre, $descripcion, $precio, $stock);
-        } catch (TiendaException $e) {
-            return back()->with('error', $e->getMessage());
-        }
-
-        return back();
-    }
-
-    public function comprar(Request $request, Producto $producto, CompraService $servicio): RedirectResponse
-    {
-        $datos = $request->validate([
-            'comprador' => ['required', 'string', 'max:255'],
-            'cantidad' => ['required', 'integer', 'min:1', 'max:2147483647'],
-            'direccion' => ['required', 'string', 'max:255'],
-        ], [
-            'comprador.required' => 'El nombre del comprador es obligatorio.',
-            'comprador.max' => 'El nombre del comprador no puede superar los 255 caracteres.',
-            'cantidad.*' => 'La cantidad debe ser un número entero entre 1 y 2147483647.',
-            'direccion.required' => 'La dirección es obligatoria.',
-            'direccion.max' => 'La dirección no puede superar los 255 caracteres.',
-        ]);
-
-        $comprador = trim($datos['comprador']);
-        $cantidad = (int) $datos['cantidad'];
-        $direccion = trim($datos['direccion']);
-
-        try {
-            $servicio->comprar($producto, $comprador, $cantidad, $direccion);
         } catch (TiendaException $e) {
             return back()->with('error', $e->getMessage());
         }

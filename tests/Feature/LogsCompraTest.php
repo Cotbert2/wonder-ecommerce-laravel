@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\CompraRealizada;
 use App\Exceptions\StockInsuficienteException;
 use App\Models\Producto;
+use App\Models\User;
 use App\Services\CompraService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -27,14 +28,15 @@ class LogsCompraTest extends TestCase
     public function test_a_purchase_is_logged_after_it_is_saved(): void
     {
         $producto = $this->crearProducto(5);
+        $cliente = User::factory()->create();
 
-        app(CompraService::class)->comprar($producto, 'Ana', 2, 'Calle Principal 123');
+        app(CompraService::class)->comprar($producto, $cliente, 2, 'Calle Principal 123');
 
         $registro = $this->registro('Compra realizada');
         $this->assertNotNull($registro);
         $this->assertSame('info', $registro->level);
         $this->assertSame($producto->id, $registro->context['producto']);
-        $this->assertSame('Ana', $registro->context['comprador']);
+        $this->assertSame($cliente->id, $registro->context['usuario']);
         $this->assertSame(2, $registro->context['cantidad']);
         $this->assertSame(3, $registro->context['stock_restante']);
     }
@@ -44,7 +46,7 @@ class LogsCompraTest extends TestCase
         $producto = $this->crearProducto(1);
 
         try {
-            app(CompraService::class)->comprar($producto, 'Ana', 3, 'Calle Principal 123');
+            app(CompraService::class)->comprar($producto, User::factory()->create(), 3, 'Calle Principal 123');
             $this->fail('La compra debe rechazarse por falta de stock.');
         } catch (StockInsuficienteException) {
         }
@@ -64,7 +66,7 @@ class LogsCompraTest extends TestCase
         });
 
         try {
-            app(CompraService::class)->comprar($producto, 'Ana', 1, 'Calle Principal 123');
+            app(CompraService::class)->comprar($producto, User::factory()->create(), 1, 'Calle Principal 123');
             $this->fail('La falla simulada debe interrumpir la compra.');
         } catch (RuntimeException) {
         }

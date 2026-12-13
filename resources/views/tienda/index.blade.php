@@ -82,15 +82,15 @@
                                 <div class="product-heading"><h3>{{ $producto->nombre }}</h3><span class="product-price">${{ $producto->precio }}</span></div>
                                 <p class="product-description">{{ $producto->descripcion }}</p>
                                 <p class="stock-label">Stock: <span id="stock-{{ $producto->id }}">{{ $producto->stock }}</span> unidades</p>
-                                <form method="POST" action="/productos/{{ $producto->id }}/comprar" class="purchase-form">
-                                    @csrf
+                                <form class="purchase-form" data-producto="{{ $producto->id }}" data-rol="cliente" hidden>
                                     <div class="purchase-fields">
-                                        <label for="comprador-{{ $producto->id }}">Tu nombre<input id="comprador-{{ $producto->id }}" name="comprador" placeholder="Nombre del comprador" maxlength="255" required></label>
-                                        <label for="cantidad-{{ $producto->id }}">Cantidad<input id="cantidad-{{ $producto->id }}" type="number" name="cantidad" placeholder="1" min="1" max="2147483647" step="1" required></label>
-                                        <label for="direccion-{{ $producto->id }}" class="address-field">Dirección<input id="direccion-{{ $producto->id }}" name="direccion" placeholder="Dirección de envío" maxlength="255" required></label>
+                                        <label for="direccion-{{ $producto->id }}">Dirección de envío<input id="direccion-{{ $producto->id }}" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
+                                        <label for="cantidad-{{ $producto->id }}">Cantidad<input id="cantidad-{{ $producto->id }}" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
                                     </div>
                                     <button class="button button-dark" type="submit">Comprar <span aria-hidden="true">↗</span></button>
                                 </form>
+                                <p class="purchase-hint" data-sin-rol="administrador bodeguero cliente">Inicia sesión como cliente para comprar.</p>
+                                <p class="purchase-hint" data-rol="administrador bodeguero" hidden>Las compras están disponibles solo para clientes.</p>
                             </div>
                         </article>
                     @empty
