@@ -18,7 +18,7 @@
             </a>
             <nav class="navigation" aria-label="Navegación principal">
                 <a href="#catalogo">Catálogo</a>
-                <a href="#registro">Registrar producto</a>
+                <a href="#registro" data-rol="administrador" hidden>Registrar producto</a>
             </nav>
             <span class="header-caption">TECNOLOGÍA QUE CONECTA</span>
         </div>
@@ -45,21 +45,6 @@
                 <span class="art-coordinate">NEXO / TECH COLLECTION</span>
             </div>
         </section>
-
-        @if (session('error'))
-            <div class="notice notice-error" role="alert"><strong>No se pudo completar la operación.</strong> {{ session('error') }}</div>
-        @endif
-
-        @if ($errors->any())
-            <div class="notice notice-error" role="alert">
-                <strong>Revisa los datos del formulario.</strong>
-                <ul>
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
 
         <p id="aviso" class="notice notice-live" role="status" aria-live="polite"></p>
         <p id="error" class="notice notice-error" role="alert" hidden></p>
@@ -94,7 +79,7 @@
                             </div>
                         </article>
                     @empty
-                        <div class="empty-state"><span class="empty-icon" aria-hidden="true">＋</span><h3>Todo empieza con un producto</h3><p>Registra el primer equipo para darle vida al catálogo.</p><a href="#registro">Registrar un producto <span aria-hidden="true">↗</span></a></div>
+                        <div class="empty-state"><span class="empty-icon" aria-hidden="true">＋</span><h3>Todo empieza con un producto</h3><p>Registra el primer equipo para darle vida al catálogo.</p><a href="#registro" data-rol="administrador" hidden>Registrar un producto <span aria-hidden="true">↗</span></a></div>
                     @endforelse
                 </div>
             </section>
@@ -114,13 +99,12 @@
                     </div>
                 </section>
 
-                <aside id="registro" class="registration-panel" aria-labelledby="registration-title">
+                <aside id="registro" class="registration-panel" aria-labelledby="registration-title" data-rol="administrador" hidden>
                     <div class="panel-icon" aria-hidden="true">＋</div>
                     <p class="eyebrow section-eyebrow">HAZ CRECER EL CATÁLOGO</p>
                     <h2 id="registration-title">Una nueva<br>posibilidad.</h2>
                     <p class="panel-description">Añade un equipo y pon la próxima conexión al alcance de todos.</p>
-                    <form method="POST" action="/productos/crear" class="registration-form">
-                        @csrf
+                    <form id="form-producto" class="registration-form">
                         <label for="nombre">Nombre del producto<input id="nombre" name="nombre" placeholder="Ej. Laptop ultraligera" maxlength="255" required></label>
                         <label for="descripcion">Descripción<input id="descripcion" name="descripcion" placeholder="¿Qué lo hace especial?" required></label>
                         <div class="form-row">

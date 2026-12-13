@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 
 class ProductoService
 {
-    public function crear(string $nombre, string $descripcion, float $precio, int $stock): void
+    public function crear(string $nombre, string $descripcion, float $precio, int $stock): Producto
     {
         $datos = ['nombre' => $nombre, 'precio' => $precio, 'stock' => $stock];
 
@@ -54,5 +54,7 @@ class ProductoService
         } catch (BroadcastException $e) {
             Log::warning('No se pudo notificar el producto en tiempo real', ['producto' => $producto->id, 'error' => $e->getMessage()]);
         }
+
+        return $producto;
     }
 }

@@ -18,4 +18,3 @@ Route::get('/', function () {
 });
 
 Route::get('/tienda', [TiendaController::class, 'index']);
-Route::post('/productos/crear', [TiendaController::class, 'crearProducto']);

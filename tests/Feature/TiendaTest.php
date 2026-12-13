@@ -30,30 +30,6 @@ class TiendaTest extends TestCase
         $response->assertStatus(200);
     }
 
-    public function test_invalid_product_data_is_rejected_before_conversion(): void
-    {
-        $datosValidos = ['nombre' => 'Monitor', 'descripcion' => 'Monitor de escritorio', 'precio' => 100, 'stock' => 5];
-
-        foreach ([
-            ['precio' => 0],
-            ['precio' => -1],
-            ['precio' => 'texto'],
-            ['precio' => '10.999'],
-            ['precio' => '1000000.00'],
-            ['stock' => '1.9'],
-            ['stock' => -1],
-            ['nombre' => str_repeat('a', 256)],
-        ] as $datosInvalidos) {
-            $this->from('/tienda')
-                ->post('/productos/crear', array_replace($datosValidos, $datosInvalidos))
-                ->assertRedirect('/tienda')
-                ->assertSessionHasErrors(array_keys($datosInvalidos));
-        }
-
-        $this->assertDatabaseCount('productos', 0);
-        Event::assertNotDispatched(ProductoCreado::class);
-    }
-
     public function test_the_service_reads_current_stock_even_when_given_an_outdated_product(): void
     {
         $producto = $this->crearProducto(1);
@@ -89,6 +65,14 @@ class TiendaTest extends TestCase
             ->assertDontSee('name="comprador"', false);
     }
 
+    public function test_the_registration_panel_is_reserved_for_administrators(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSee('id="form-producto"', false)
+            ->assertSee('data-rol="administrador" hidden', false)
+            ->assertDontSee('/productos/crear', false);
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();
@@ -99,13 +83,13 @@ class TiendaTest extends TestCase
 
     private function crearProducto(int $stock = 5): Producto
     {
-        $this->from('/tienda')->post('/productos/crear', [
-            'nombre' => 'Monitor',
-            'descripcion' => 'Monitor de escritorio',
-            'precio' => 100,
-            'stock' => $stock,
-        ])->assertRedirect('/tienda')->assertSessionHasNoErrors()->assertSessionMissing('error');
+        $producto = new Producto;
+        $producto->nombre = 'Monitor';
+        $producto->descripcion = 'Monitor de escritorio';
+        $producto->precio = 100;
+        $producto->stock = $stock;
+        $producto->save();
 
-        return Producto::query()->sole();
+        return $producto;
     }
 }
