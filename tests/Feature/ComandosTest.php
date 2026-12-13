@@ -1,0 +1,49 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Events\CompraRealizada;
+use App\Events\ProductoCreado;
+use App\Models\Producto;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
+use Tests\TestCase;
+
+class ComandosTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Event::fake([CompraRealizada::class, ProductoCreado::class]);
+    }
+
+    public function test_the_comprar_command_registers_a_purchase_with_its_address(): void
+    {
+        $producto = $this->crearProducto(5);
+
+        $this->artisan('comprar', [
+            'producto' => $producto->id,
+            'comprador' => 'Soporte',
+            'cantidad' => 2,
+            'direccion' => 'Calle Principal 123',
+        ])->expectsOutput('Compra registrada')->assertExitCode(0);
+
+        $this->assertDatabaseHas('compras', ['producto_id' => $producto->id, 'cantidad' => 2, 'direccion' => 'Calle Principal 123']);
+        $this->assertDatabaseHas('productos', ['id' => $producto->id, 'stock' => 3]);
+    }
+
+    private function crearProducto(int $stock): Producto
+    {
+        $producto = new Producto;
+        $producto->nombre = 'Monitor';
+        $producto->descripcion = 'Monitor de escritorio';
+        $producto->precio = 100;
+        $producto->stock = $stock;
+        $producto->save();
+
+        return $producto;
+    }
+}

@@ -15,7 +15,7 @@ Artisan::command('productos:crear {nombre} {descripcion} {precio} {stock}', func
     $this->info('Producto registrado');
 });
 
-Artisan::command('comprar {producto} {comprador} {cantidad}', function (CompraService $servicio, int $producto, string $comprador, int $cantidad) {
-    $servicio->comprar(Producto::findOrFail($producto), $comprador, $cantidad);
+Artisan::command('comprar {producto} {comprador} {cantidad} {direccion}', function (CompraService $servicio, int $producto, string $comprador, int $cantidad, string $direccion) {
+    $servicio->comprar(Producto::findOrFail($producto), $comprador, $cantidad, $direccion);
     $this->info('Compra registrada');
 });
