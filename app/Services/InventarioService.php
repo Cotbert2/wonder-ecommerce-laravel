@@ -19,6 +19,8 @@ class InventarioService
 {
     public const STOCK_MAXIMO = 2147483647;
 
+    public function __construct(private AlertaStockService $alertas) {}
+
     public function reponer(Producto $producto, User $responsable, int $cantidad, string $motivo): MovimientoStock
     {
         return $this->ajustar($producto, $responsable, TipoMovimiento::Reposicion, $cantidad, $motivo);
@@ -82,6 +84,10 @@ class InventarioService
             'movimiento' => $movimiento->id,
             'stock_resultante' => $movimiento->stock_resultante,
         ]);
+
+        if ($tipo === TipoMovimiento::Retiro) {
+            $this->alertas->revisar($producto, $movimiento->stock_resultante + $cantidad, $movimiento->stock_resultante);
+        }
 
         try {
             StockAjustado::dispatch($movimiento->producto_id, $movimiento->stock_resultante);
