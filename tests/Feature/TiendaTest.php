@@ -107,6 +107,13 @@ class TiendaTest extends TestCase
             ->assertSee('id="mis-compras-buscar"', false);
     }
 
+    public function test_the_sales_dashboard_is_reserved_for_administrators(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSee('id="panel-ventas" class="purchases-section" aria-labelledby="sales-title" data-rol="administrador" hidden', false)
+            ->assertSee('Ver como tabla');
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();

@@ -19,6 +19,7 @@
             <nav class="navigation" aria-label="Navegación principal">
                 <a href="#catalogo">Catálogo</a>
                 <a href="#registro" data-rol="administrador" hidden>Registrar producto</a>
+                <a href="#panel-ventas" data-rol="administrador" hidden>Ventas</a>
                 <a href="#mis-compras" data-rol="cliente" hidden>Mis compras</a>
                 <a href="#historial" data-rol="bodeguero administrador" hidden>Inventario</a>
             </nav>
@@ -140,6 +141,38 @@
                 </aside>
             </div>
         </div>
+
+        <section id="panel-ventas" class="purchases-section" aria-labelledby="sales-title" data-rol="administrador" hidden>
+            <div class="section-heading"><div><p class="eyebrow section-eyebrow">ADMINISTRACIÓN</p><h2 id="sales-title">Resumen de ventas<span class="heading-dot">.</span></h2></div><button id="actualizar-ventas" class="button button-light button-inline" type="button">Actualizar</button></div>
+            <div class="kpi-grid">
+                <div class="kpi"><span class="kpi-label">Compras</span><strong id="kpi-compras" class="kpi-value">0</strong></div>
+                <div class="kpi"><span class="kpi-label">Unidades vendidas</span><strong id="kpi-unidades" class="kpi-value">0</strong></div>
+                <div class="kpi"><span class="kpi-label">Ingresos</span><strong id="kpi-ingresos" class="kpi-value">$0.00</strong></div>
+            </div>
+            <div class="dashboard-grid">
+                <div class="dashboard-card">
+                    <h3>Ventas de los últimos 7 días</h3>
+                    <div id="ventas-dias" class="bar-chart"></div>
+                    <div id="ventas-ejes" class="bar-axis" aria-hidden="true"></div>
+                    <p id="ventas-tooltip" class="chart-tooltip" aria-hidden="true" hidden></p>
+                    <details class="chart-table">
+                        <summary>Ver como tabla</summary>
+                        <table>
+                            <thead><tr><th scope="col">Fecha</th><th scope="col">Compras</th><th scope="col">Total</th></tr></thead>
+                            <tbody id="ventas-dias-tabla"></tbody>
+                        </table>
+                    </details>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Más vendidos</h3>
+                    <ol id="mas-vendidos" class="ranking"></ol>
+                </div>
+                <div class="dashboard-card">
+                    <h3>Stock bajo</h3>
+                    <ul id="stock-bajo" class="stock-list"></ul>
+                </div>
+            </div>
+        </section>
 
         <section id="mis-compras" class="purchases-section" aria-labelledby="my-purchases-title" data-rol="cliente" hidden>
             <div class="section-heading"><div><p class="eyebrow section-eyebrow">TU HISTORIAL</p><h2 id="my-purchases-title">Mis compras<span class="heading-dot">.</span></h2></div><span class="history-label">EL COMPROBANTE LLEGA A TU CORREO</span></div>
