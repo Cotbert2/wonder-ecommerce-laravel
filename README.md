@@ -116,7 +116,7 @@ tail -F storage/logs/tienda.log
 
 - **Rutas y middleware** (`routes/api.php`): `auth:api` verifica el token JWT y `can:` aplica el permiso del rol.
 - **Controladores** (`app/Http/Controllers/Api`): validan el formato de los datos, toman el usuario del token y traducen el resultado a HTTP.
-- **Servicios** (`app/Services`): contienen las reglas de negocio. Las operaciones con más de una escritura corren dentro de `DB::transaction` y bloquean la fila del producto con `lockForUpdate`, de modo que dos compras simultáneas no venden la misma unidad.
+- **Servicios** (`app/Services`): contienen las reglas de negocio y las consultas del historial, de las compras del cliente y del resumen de ventas. Las operaciones con más de una escritura corren dentro de `DB::transaction` y bloquean la fila del producto con `lockForUpdate`, de modo que dos compras simultáneas no venden la misma unidad.
 - **Excepciones propias** (`app/Exceptions`): todas heredan de `TiendaException`. El controlador las convierte en un 422 con su mensaje; cualquier otro error llega como 500 genérico y su detalle queda en `storage/logs/laravel.log` (así se comporta con `APP_DEBUG=false`, el valor de `.env.example`).
 - **Logs**: el canal `tienda` registra cada operación exitosa y cada rechazo. Cada petición lleva un identificador que también se devuelve en el encabezado `X-Request-Id`, para encontrar su rastro en los logs.
 - **Tiempo real**: los eventos `CompraRealizada`, `StockAjustado` y `ProductoCreado` se transmiten por Reverb en el canal `tienda`.
