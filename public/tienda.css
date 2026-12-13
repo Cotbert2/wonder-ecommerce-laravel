@@ -127,6 +127,7 @@ input:focus { border-color: #719b30; outline: none; box-shadow: 0 0 0 3px #9bbc6
 .history-label { color: #858b7e; font-size: 8px; letter-spacing: 1.5px; }
 .history-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto auto; align-items: end; gap: 12px; margin: 20px 0; }
 .history-filters .button { width: auto; gap: 14px; }
+.history-filters-compact { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); max-width: 620px; }
 .movement-type { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; }
 .movement-reposicion { background: #edf5de; color: #345022; }
 .movement-retiro { background: #fff0eb; color: #8b322b; }

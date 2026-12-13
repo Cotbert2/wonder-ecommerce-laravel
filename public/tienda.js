@@ -109,6 +109,12 @@ function pintarSesion() {
         prepararFiltros();
     }
 
+    if (usuario?.rol === 'cliente') {
+        cargarMisCompras();
+    } else {
+        misCompras = [];
+    }
+
     document.querySelectorAll('[data-sin-rol]').forEach((elemento) => {
         elemento.hidden = Boolean(usuario) && elemento.dataset.sinRol.split(' ').includes(usuario.rol);
     });
@@ -175,6 +181,7 @@ document.querySelectorAll('.purchase-form').forEach((formulario) => {
 
             actualizarStock(cuerpo.compra.producto_id, cuerpo.stock);
             formulario.reset();
+            cargarMisCompras();
             avisar('Compra registrada: ' + cuerpo.compra.cantidad + ' × ' + cuerpo.compra.producto + ' por $' + cuerpo.compra.total + '.');
         });
     });
@@ -354,6 +361,55 @@ botonCsv.addEventListener('click', async () => {
         botonCsv.disabled = false;
     }
 });
+
+const filasMisCompras = document.getElementById('mis-compras-filas');
+const buscarMisCompras = document.getElementById('mis-compras-buscar');
+const ordenMisCompras = document.getElementById('mis-compras-orden');
+let misCompras = [];
+
+function pintarMisCompras() {
+    const texto = buscarMisCompras.value.trim().toLocaleLowerCase('es');
+    const criterios = {
+        recientes: (a, b) => b.id - a.id,
+        antiguos: (a, b) => a.id - b.id,
+        total: (a, b) => Number(b.total) - Number(a.total) || b.id - a.id,
+    };
+    const visibles = misCompras
+        .filter((compra) => compra.producto.toLocaleLowerCase('es').includes(texto))
+        .sort(criterios[ordenMisCompras.value]);
+
+    if (visibles.length === 0) {
+        const fila = filaDeMensaje(misCompras.length === 0 ? 'Aún no tienes compras' : 'Sin coincidencias', misCompras.length === 0 ? 'Tus compras aparecerán aquí.' : 'Ninguna compra coincide con la búsqueda.');
+        fila.cells[0].colSpan = 6;
+        filasMisCompras.replaceChildren(fila);
+
+        return;
+    }
+
+    filasMisCompras.replaceChildren(...visibles.map((compra) => {
+        const fila = document.createElement('tr');
+
+        [compra.fecha, compra.producto, compra.cantidad, '$' + compra.precio_unitario, '$' + compra.total, compra.direccion].forEach((valor) => {
+            const celda = document.createElement('td');
+            celda.textContent = String(valor);
+            fila.append(celda);
+        });
+
+        return fila;
+    }));
+}
+
+async function cargarMisCompras() {
+    const { estado, cuerpo } = await api('GET', '/mis-compras');
+
+    if (estado === 200) {
+        misCompras = cuerpo.compras;
+        pintarMisCompras();
+    }
+}
+
+buscarMisCompras.addEventListener('input', pintarMisCompras);
+ordenMisCompras.addEventListener('change', pintarMisCompras);
 
 botonCerrarSesion.addEventListener('click', async () => {
     botonCerrarSesion.disabled = true;

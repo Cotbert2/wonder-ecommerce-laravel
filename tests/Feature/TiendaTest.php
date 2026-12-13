@@ -100,6 +100,13 @@ class TiendaTest extends TestCase
             ->assertSee('Elige un rango de fechas');
     }
 
+    public function test_my_purchases_section_is_reserved_for_customers(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSee('id="mis-compras" class="purchases-section" aria-labelledby="my-purchases-title" data-rol="cliente" hidden', false)
+            ->assertSee('id="mis-compras-buscar"', false);
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();

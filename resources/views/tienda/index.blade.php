@@ -19,6 +19,7 @@
             <nav class="navigation" aria-label="Navegación principal">
                 <a href="#catalogo">Catálogo</a>
                 <a href="#registro" data-rol="administrador" hidden>Registrar producto</a>
+                <a href="#mis-compras" data-rol="cliente" hidden>Mis compras</a>
                 <a href="#historial" data-rol="bodeguero administrador" hidden>Inventario</a>
             </nav>
             <span class="header-caption">TECNOLOGÍA QUE CONECTA</span>
@@ -139,6 +140,26 @@
                 </aside>
             </div>
         </div>
+
+        <section id="mis-compras" class="purchases-section" aria-labelledby="my-purchases-title" data-rol="cliente" hidden>
+            <div class="section-heading"><div><p class="eyebrow section-eyebrow">TU HISTORIAL</p><h2 id="my-purchases-title">Mis compras<span class="heading-dot">.</span></h2></div><span class="history-label">EL COMPROBANTE LLEGA A TU CORREO</span></div>
+            <div class="history-filters history-filters-compact">
+                <label for="mis-compras-buscar">Buscar<input id="mis-compras-buscar" type="search" placeholder="Nombre del producto" maxlength="255"></label>
+                <label for="mis-compras-orden">Orden<select id="mis-compras-orden">
+                    <option value="recientes">Más recientes primero</option>
+                    <option value="antiguos">Más antiguos primero</option>
+                    <option value="total">Mayor total primero</option>
+                </select></label>
+            </div>
+            <div class="table-container" role="region" aria-label="Mis compras" tabindex="0">
+                <table>
+                    <thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Total</th><th scope="col">Dirección</th></tr></thead>
+                    <tbody id="mis-compras-filas">
+                        <tr><td colspan="6" class="table-empty"><strong>Aún no tienes compras</strong><p>Tus compras aparecerán aquí.</p></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
         <section id="historial" class="purchases-section" aria-labelledby="history-title" data-rol="bodeguero administrador" hidden>
             <div class="section-heading"><div><p class="eyebrow section-eyebrow">INVENTARIO</p><h2 id="history-title">Historial de stock<span class="heading-dot">.</span></h2></div><span class="history-label">REPOSICIONES, RETIROS Y VENTAS</span></div>
