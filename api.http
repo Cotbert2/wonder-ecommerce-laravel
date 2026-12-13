@@ -1,0 +1,114 @@
+@host = http://localhost:8000/api
+
+### Iniciar sesión como cliente
+# @name cliente
+POST {{host}}/login
+Accept: application/json
+Content-Type: application/json
+
+{"email": "ana@nexo.test", "password": "secreto123"}
+
+### Iniciar sesión como bodeguero
+# @name bodeguero
+POST {{host}}/login
+Accept: application/json
+Content-Type: application/json
+
+{"email": "bodega@nexo.test", "password": "secreto123"}
+
+### Iniciar sesión como administrador
+# @name administrador
+POST {{host}}/login
+Accept: application/json
+Content-Type: application/json
+
+{"email": "admin@nexo.test", "password": "secreto123"}
+
+### Usuario del token
+GET {{host}}/me
+Accept: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
+
+### Comprar (solo cliente)
+POST {{host}}/productos/3/compras
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
+
+{"cantidad": 1, "direccion": "Av. Principal 100 y Secundaria, Quito"}
+
+### Compra que supera el stock: 422 con el mensaje de la excepción
+POST {{host}}/productos/3/compras
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
+
+{"cantidad": 9999, "direccion": "Av. Principal 100 y Secundaria, Quito"}
+
+### Compra sin token: 401
+POST {{host}}/productos/3/compras
+Accept: application/json
+Content-Type: application/json
+
+{"cantidad": 1, "direccion": "Av. Principal 100 y Secundaria, Quito"}
+
+### Compra con un rol que no compra: 403
+POST {{host}}/productos/3/compras
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{administrador.response.body.access_token}}
+
+{"cantidad": 1, "direccion": "Av. Principal 100 y Secundaria, Quito"}
+
+### Mis compras (solo cliente)
+GET {{host}}/mis-compras
+Accept: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
+
+### Detalle de una compra (solo su dueño; cualquier otro usuario recibe 403)
+GET {{host}}/compras/1
+Accept: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
+
+### Registrar producto (solo administrador)
+POST {{host}}/productos
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{administrador.response.body.access_token}}
+
+{"nombre": "Webcam Logitech", "descripcion": "Cámara Full HD con micrófono", "precio": 70.5, "stock": 6}
+
+### Reponer stock (solo bodeguero)
+POST {{host}}/productos/3/reposiciones
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{bodeguero.response.body.access_token}}
+
+{"cantidad": 5, "motivo": "Llegada de proveedor"}
+
+### Retirar stock (solo bodeguero)
+POST {{host}}/productos/3/retiros
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{bodeguero.response.body.access_token}}
+
+{"cantidad": 1, "motivo": "Unidad dañada en bodega"}
+
+### Historial de inventario filtrado (bodeguero o administrador)
+GET {{host}}/movimientos?desde=2026-12-01&hasta=2026-12-31&orden=recientes
+Accept: application/json
+Authorization: Bearer {{bodeguero.response.body.access_token}}
+
+### Historial en CSV con los mismos filtros
+GET {{host}}/movimientos/exportar?desde=2026-12-01&hasta=2026-12-31
+Authorization: Bearer {{bodeguero.response.body.access_token}}
+
+### Resumen de ventas (solo administrador)
+GET {{host}}/ventas/resumen
+Accept: application/json
+Authorization: Bearer {{administrador.response.body.access_token}}
+
+### Cerrar sesión: el token queda invalidado
+POST {{host}}/logout
+Accept: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
