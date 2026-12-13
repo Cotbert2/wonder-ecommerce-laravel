@@ -62,6 +62,7 @@
         @endif
 
         <p id="aviso" class="notice notice-live" role="status" aria-live="polite"></p>
+        <p id="error" class="notice notice-error" role="alert" hidden></p>
 
         <div class="store-layout">
             <section id="catalogo" class="catalog" aria-labelledby="catalog-title">
@@ -98,23 +99,39 @@
                 </div>
             </section>
 
-            <aside id="registro" class="registration-panel" aria-labelledby="registration-title">
-                <div class="panel-icon" aria-hidden="true">＋</div>
-                <p class="eyebrow section-eyebrow">HAZ CRECER EL CATÁLOGO</p>
-                <h2 id="registration-title">Una nueva<br>posibilidad.</h2>
-                <p class="panel-description">Añade un equipo y pon la próxima conexión al alcance de todos.</p>
-                <form method="POST" action="/productos/crear" class="registration-form">
-                    @csrf
-                    <label for="nombre">Nombre del producto<input id="nombre" name="nombre" placeholder="Ej. Laptop ultraligera" maxlength="255" required></label>
-                    <label for="descripcion">Descripción<input id="descripcion" name="descripcion" placeholder="¿Qué lo hace especial?" required></label>
-                    <div class="form-row">
-                        <label for="precio">Precio ($)<input id="precio" type="number" step="0.01" name="precio" placeholder="0.00" min="0.01" max="999999.99" required></label>
-                        <label for="stock">Stock inicial<input id="stock" type="number" name="stock" placeholder="0" min="0" max="2147483647" step="1" required></label>
+            <div class="side-column">
+                <section id="cuenta" class="account-card" aria-labelledby="account-title">
+                    <p class="eyebrow section-eyebrow">TU CUENTA</p>
+                    <h2 id="account-title" class="account-title">Inicia sesión</h2>
+                    <form id="form-login" class="login-form">
+                        <label for="login-email">Correo<input id="login-email" type="email" name="email" placeholder="nombre@ejemplo.com" autocomplete="username" maxlength="255" required></label>
+                        <label for="login-password">Contraseña<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+                        <button class="button button-dark" type="submit">Iniciar sesión <span aria-hidden="true">↗</span></button>
+                    </form>
+                    <div id="sesion-activa" class="session-info" hidden>
+                        <p><span id="sesion-nombre"></span><span id="sesion-rol" class="role-badge"></span></p>
+                        <button id="cerrar-sesion" class="button button-light" type="button">Cerrar sesión</button>
                     </div>
-                    <button class="button button-dark" type="submit">Registrar producto <span aria-hidden="true">＋</span></button>
-                </form>
-                <p class="panel-footnote">Un nuevo equipo. Una nueva oportunidad.</p>
-            </aside>
+                </section>
+
+                <aside id="registro" class="registration-panel" aria-labelledby="registration-title">
+                    <div class="panel-icon" aria-hidden="true">＋</div>
+                    <p class="eyebrow section-eyebrow">HAZ CRECER EL CATÁLOGO</p>
+                    <h2 id="registration-title">Una nueva<br>posibilidad.</h2>
+                    <p class="panel-description">Añade un equipo y pon la próxima conexión al alcance de todos.</p>
+                    <form method="POST" action="/productos/crear" class="registration-form">
+                        @csrf
+                        <label for="nombre">Nombre del producto<input id="nombre" name="nombre" placeholder="Ej. Laptop ultraligera" maxlength="255" required></label>
+                        <label for="descripcion">Descripción<input id="descripcion" name="descripcion" placeholder="¿Qué lo hace especial?" required></label>
+                        <div class="form-row">
+                            <label for="precio">Precio ($)<input id="precio" type="number" step="0.01" name="precio" placeholder="0.00" min="0.01" max="999999.99" required></label>
+                            <label for="stock">Stock inicial<input id="stock" type="number" name="stock" placeholder="0" min="0" max="2147483647" step="1" required></label>
+                        </div>
+                        <button class="button button-dark" type="submit">Registrar producto <span aria-hidden="true">＋</span></button>
+                    </form>
+                    <p class="panel-footnote">Un nuevo equipo. Una nueva oportunidad.</p>
+                </aside>
+            </div>
         </div>
 
         <footer class="site-footer"><a class="footer-brand" href="#">nexo.</a><p>Tecnología que conecta contigo.</p><a href="#contenido">Volver arriba <span aria-hidden="true">↑</span></a></footer>

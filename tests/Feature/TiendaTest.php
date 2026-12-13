@@ -162,6 +162,14 @@ class TiendaTest extends TestCase
         Event::assertNotDispatched(CompraRealizada::class);
     }
 
+    public function test_the_store_offers_sign_in_from_the_side_panel(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSee('id="form-login"', false)
+            ->assertSee('autocomplete="current-password"', false)
+            ->assertSee('id="cerrar-sesion"', false);
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();
