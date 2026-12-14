@@ -12,6 +12,7 @@ use App\Exceptions\StockInsuficienteException;
 use App\Exceptions\TiendaException;
 use App\Exceptions\TotalExcedidoException;
 use App\Mail\ComprobanteCompra;
+use App\Mail\ComprobantePedido;
 use App\Models\Compra;
 use App\Models\MovimientoStock;
 use App\Models\Pedido;
@@ -126,6 +127,13 @@ class CompraService
             'unidades' => $pedido->lineas->sum('cantidad'),
             'total' => $pedido->total(),
         ]);
+
+        try {
+            Mail::to($comprador)->queue(new ComprobantePedido($pedido));
+        } catch (Throwable $e) {
+            // The order is already committed; a missing receipt must not turn it into an error for the buyer.
+            Log::error('No se pudo poner en cola el comprobante del pedido', ['pedido' => $pedido->id, 'error' => $e->getMessage()]);
+        }
 
         foreach ($pedido->lineas as $linea) {
             $producto = $linea->producto;

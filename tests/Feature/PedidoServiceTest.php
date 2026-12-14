@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\CompraRealizada;
 use App\Exceptions\DatoObligatorioException;
 use App\Exceptions\LineaRechazadaException;
+use App\Mail\ComprobantePedido;
 use App\Models\MovimientoStock;
 use App\Models\Producto;
 use App\Models\User;
@@ -49,6 +50,31 @@ class PedidoServiceTest extends TestCase
         $registro = $this->registro('Pedido realizado');
         $this->assertSame('info', $registro?->level);
         $this->assertSame(['pedido' => $pedido->id, 'usuario' => $this->cliente->id, 'lineas' => 2, 'unidades' => 3, 'total' => '95.00'], $registro->context);
+    }
+
+    public function test_an_order_queues_one_receipt_to_its_buyer(): void
+    {
+        $teclado = $this->crearProducto('Teclado', 45, 10);
+        $mouse = $this->crearProducto('Mouse', 25, 8);
+
+        $pedido = app(CompraService::class)->confirmarPedido($this->cliente, [$teclado->id => 1, $mouse->id => 2], 'Quito');
+
+        Mail::assertQueued(ComprobantePedido::class, fn (ComprobantePedido $correo) => $correo->hasTo($this->cliente->email) && $correo->pedido->is($pedido));
+        Mail::assertQueuedCount(1);
+    }
+
+    public function test_the_order_receipt_lists_every_line_and_the_total(): void
+    {
+        $teclado = $this->crearProducto('Teclado', 45, 10);
+        $mouse = $this->crearProducto('Mouse', 1250.5, 8);
+
+        $pedido = app(CompraService::class)->confirmarPedido($this->cliente, [$teclado->id => 1, $mouse->id => 2], 'Calle Principal 123');
+        $correo = new ComprobantePedido($pedido);
+
+        $correo->assertHasSubject('Comprobante del pedido #'.$pedido->id.' - Nexo');
+        $correo->assertSeeInHtml('Hola, Ana Torres.');
+        $correo->assertSeeInOrderInHtml(['Teclado', '1', '$45.00', 'Mouse', '2', '$2,501.00', 'Calle Principal 123', '$2,546.00']);
+        $correo->assertSeeInHtml('no reemplaza a una factura electrónica');
     }
 
     public function test_when_one_line_fails_nothing_of_the_order_is_saved(): void
