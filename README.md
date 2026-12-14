@@ -72,6 +72,7 @@ La tienda en `/tienda` muestra una pantalla a la vez y el menú solo ofrece las 
 | Pantalla | Ruta | Quién la ve |
 |---|---|---|
 | Catálogo | `#/catalogo` | Todos, también sin sesión |
+| Producto (fotos, detalle y compra) | `#/producto/{id}` | Todos; solo el cliente ve el formulario de compra |
 | Iniciar sesión | `#/ingresar` | Quien no tiene sesión |
 | Mis compras | `#/mis-compras` | Cliente |
 | Inventario (ajuste de stock e historial) | `#/inventario` | Bodeguero; el administrador solo ve el historial |
@@ -80,15 +81,18 @@ La tienda en `/tienda` muestra una pantalla a la vez y el menú solo ofrece las 
 
 Después de iniciar sesión, el cliente llega al catálogo, el bodeguero a inventario y el administrador a ventas. Si alguien abre una ruta que no le corresponde, vuelve a su pantalla principal. Esa redirección es solo de la interfaz: la protección real está en la API.
 
+Cada producto puede tener hasta 8 fotos, guardadas como enlaces en la tabla `imagenes_producto`. La primera aparece en la tarjeta del catálogo y todas se recorren en la pantalla del producto con los botones, las miniaturas o las flechas del teclado. Los productos de demostración usan fotos de Pexels, así que necesitan internet; si una foto no carga, la tienda muestra la ilustración de siempre.
+
 ## API
 
-Todas las rutas, salvo el inicio de sesión, requieren el encabezado `Authorization: Bearer <token>`. Sin token se responde 401; con un rol que no tiene permiso, 403; con datos inválidos o una regla de negocio incumplida, 422 con el mensaje en español.
+Todas las rutas, salvo el inicio de sesión y el detalle de un producto, requieren el encabezado `Authorization: Bearer <token>`. Sin token se responde 401; con un rol que no tiene permiso, 403; con datos inválidos o una regla de negocio incumplida, 422 con el mensaje en español.
 
 | Método | Ruta | Rol |
 |---|---|---|
 | POST | `/api/login` | Público (máximo 5 intentos por minuto) |
 | GET | `/api/me` | Cualquiera con sesión |
 | POST | `/api/logout` | Cualquiera con sesión |
+| GET | `/api/productos/{producto}` | Público |
 | POST | `/api/productos/{producto}/compras` | Cliente |
 | GET | `/api/mis-compras` | Cliente |
 | GET | `/api/compras/{compra}` | Dueño de la compra |
@@ -98,6 +102,8 @@ Todas las rutas, salvo el inicio de sesión, requieren el encabezado `Authorizat
 | GET | `/api/movimientos` | Bodeguero y administrador |
 | GET | `/api/movimientos/exportar` | Bodeguero y administrador |
 | GET | `/api/ventas/resumen` | Administrador |
+
+Al registrar un producto se puede enviar `imagenes`, una lista de hasta 8 enlaces `http` o `https`; el primero es la foto principal. El producto y sus fotos se guardan en una sola transacción.
 
 El archivo `api.http` tiene una petición lista para cada ruta. Se puede ejecutar con la extensión REST Client de VS Code.
 

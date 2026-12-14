@@ -29,6 +29,10 @@ GET {{host}}/me
 Accept: application/json
 Authorization: Bearer {{cliente.response.body.access_token}}
 
+### Ver un producto con sus fotos (público, sin token)
+GET {{host}}/productos/3
+Accept: application/json
+
 ### Comprar (solo cliente)
 POST {{host}}/productos/3/compras
 Accept: application/json
@@ -76,7 +80,7 @@ Accept: application/json
 Content-Type: application/json
 Authorization: Bearer {{administrador.response.body.access_token}}
 
-{"nombre": "Webcam Logitech", "descripcion": "Cámara Full HD con micrófono", "precio": 70.5, "stock": 6}
+{"nombre": "Webcam Logitech", "descripcion": "Cámara Full HD con micrófono", "precio": 70.5, "stock": 6, "imagenes": ["https://example.com/webcam-frente.jpg", "https://example.com/webcam-lateral.jpg"]}
 
 ### Reponer stock (solo bodeguero)
 POST {{host}}/productos/3/reposiciones
