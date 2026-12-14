@@ -104,6 +104,14 @@ class TiendaTest extends TestCase
         $this->assertStringNotContainsString('id="direccion-'.$disponible->id.'"', $html);
     }
 
+    public function test_the_cart_has_its_own_view_and_only_customers_can_confirm_it(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSee('<a id="enlace-carrito" class="cart-link" href="#/carrito" data-sin-rol="administrador bodeguero">', false)
+            ->assertSee('id="carrito-cantidad"', false)
+            ->assertSeeInOrder(['data-vista="carrito" hidden', 'id="carrito-lineas"', 'id="carrito-total"', 'id="form-pedido" class="checkout-form" data-rol="cliente" hidden', 'name="direccion"', 'Confirmar compra', 'href="#/ingresar"'], false);
+    }
+
     public function test_the_registration_panel_is_reserved_for_administrators(): void
     {
         $this->get('/tienda')->assertOk()
@@ -136,7 +144,8 @@ class TiendaTest extends TestCase
     {
         $this->get('/tienda')->assertOk()
             ->assertSee('id="mis-compras" class="purchases-section" aria-labelledby="my-purchases-title" data-rol="cliente" hidden', false)
-            ->assertSee('id="mis-compras-buscar"', false);
+            ->assertSee('id="mis-compras-buscar"', false)
+            ->assertSee('<thead><tr><th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col">Producto</th>', false);
     }
 
     public function test_the_sales_dashboard_is_reserved_for_administrators(): void
