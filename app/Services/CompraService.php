@@ -6,8 +6,10 @@ use App\Enums\TipoMovimiento;
 use App\Events\CompraRealizada;
 use App\Exceptions\CantidadInvalidaException;
 use App\Exceptions\DatoObligatorioException;
+use App\Exceptions\LineaRechazadaException;
 use App\Exceptions\ProductoSinStockException;
 use App\Exceptions\StockInsuficienteException;
+use App\Exceptions\TiendaException;
 use App\Exceptions\TotalExcedidoException;
 use App\Mail\ComprobanteCompra;
 use App\Models\Compra;
@@ -16,6 +18,7 @@ use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -75,6 +78,67 @@ class CompraService
         }
 
         return $compra;
+    }
+
+    public function confirmarPedido(User $comprador, array $lineas, string $direccion): Pedido
+    {
+        if ($lineas === []) {
+            throw new DatoObligatorioException('productos');
+        }
+
+        if (trim($direccion) === '') {
+            throw new DatoObligatorioException('dirección');
+        }
+
+        $pedido = DB::transaction(function () use ($comprador, $lineas, $direccion): Pedido {
+            // Locking in id order means two carts with the same products always wait for each other instead of deadlocking.
+            $productos = Producto::query()->whereKey(array_keys($lineas))->orderBy('id')->lockForUpdate()->get();
+
+            if ($productos->count() !== count($lineas)) {
+                throw (new ModelNotFoundException)->setModel(Producto::class, array_values(array_diff(array_keys($lineas), $productos->modelKeys())));
+            }
+
+            $pedido = new Pedido;
+            $pedido->user_id = $comprador->getKey();
+            $pedido->direccion = trim($direccion);
+            $pedido->save();
+
+            $compras = $productos->map(function (Producto $productoBloqueado) use ($comprador, $lineas, $direccion, $pedido): Compra {
+                $cantidad = $lineas[$productoBloqueado->id];
+                $datos = ['producto' => $productoBloqueado->id, 'usuario' => $comprador->getKey(), 'cantidad' => $cantidad];
+
+                try {
+                    $this->validarCantidad($cantidad, $datos);
+
+                    return $this->registrarLinea($productoBloqueado, $comprador, $cantidad, $direccion, $datos, $pedido);
+                } catch (TiendaException $e) {
+                    throw new LineaRechazadaException($productoBloqueado->nombre, $e);
+                }
+            });
+
+            return $pedido->setRelation('lineas', $compras->values());
+        });
+
+        Log::channel('tienda')->info('Pedido realizado', [
+            'pedido' => $pedido->id,
+            'usuario' => $comprador->getKey(),
+            'lineas' => $pedido->lineas->count(),
+            'unidades' => $pedido->lineas->sum('cantidad'),
+            'total' => $pedido->total(),
+        ]);
+
+        foreach ($pedido->lineas as $linea) {
+            $producto = $linea->producto;
+            $this->alertas->revisar($producto, $producto->stock + $linea->cantidad, $producto->stock);
+
+            try {
+                CompraRealizada::dispatch($producto->id, $linea->cantidad, $producto->stock);
+            } catch (BroadcastException $e) {
+                Log::warning('No se pudo notificar la compra en tiempo real', ['compra' => $linea->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return $pedido;
     }
 
     // Every line goes through these rules, whether it is bought alone or inside an order.
