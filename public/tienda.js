@@ -411,6 +411,46 @@ document.querySelector('.slider').addEventListener('keydown', (evento) => {
 });
 
 const formProducto = document.getElementById('form-producto');
+const listaImagenes = document.getElementById('lista-imagenes');
+const botonAgregarImagen = document.getElementById('agregar-imagen');
+const maximoImagenes = Number(listaImagenes.dataset.maximo);
+const filaImagenModelo = listaImagenes.querySelector('.image-row').cloneNode(true);
+
+function numerarFilasDeImagen() {
+    const filas = [...listaImagenes.querySelectorAll('.image-row')];
+
+    filas.forEach((fila, posicion) => {
+        fila.querySelector('input').setAttribute('aria-label', 'Enlace de la foto ' + (posicion + 1));
+        fila.querySelector('button').setAttribute('aria-label', 'Quitar la foto ' + (posicion + 1));
+    });
+
+    botonAgregarImagen.hidden = filas.length >= maximoImagenes;
+}
+
+botonAgregarImagen.addEventListener('click', () => {
+    const fila = filaImagenModelo.cloneNode(true);
+    listaImagenes.append(fila);
+    numerarFilasDeImagen();
+    fila.querySelector('input').focus();
+});
+
+listaImagenes.addEventListener('click', (evento) => {
+    const fila = evento.target.closest('.button-remove')?.closest('.image-row');
+
+    if (!fila) {
+        return;
+    }
+
+    // The form always keeps one field, so removing the last one only clears it.
+    if (listaImagenes.querySelectorAll('.image-row').length === 1) {
+        fila.querySelector('input').value = '';
+    } else {
+        fila.remove();
+    }
+
+    numerarFilasDeImagen();
+    listaImagenes.querySelector('input').focus();
+});
 
 formProducto.addEventListener('submit', (evento) => {
     evento.preventDefault();
@@ -421,6 +461,7 @@ formProducto.addEventListener('submit', (evento) => {
             descripcion: formProducto.descripcion.value.trim(),
             precio: formProducto.precio.value,
             stock: formProducto.stock.value,
+            imagenes: [...listaImagenes.querySelectorAll('input')].map((campo) => campo.value.trim()).filter((url) => url !== ''),
         });
 
         if (estado !== 201) {

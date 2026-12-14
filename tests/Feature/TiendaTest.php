@@ -187,6 +187,12 @@ class TiendaTest extends TestCase
             ->assertSeeInOrder(['data-vista="producto" hidden', 'id="slider-anterior"', 'id="slider-siguiente"', 'id="slider-miniaturas"', 'id="detalle-compra"'], false);
     }
 
+    public function test_the_product_form_accepts_up_to_eight_photo_urls(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSeeInOrder(['id="form-producto"', 'id="lista-imagenes" data-maximo="8"', 'type="url" name="imagenes[]"', 'id="agregar-imagen"', 'Registrar producto'], false);
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();
