@@ -91,13 +91,17 @@ class TiendaTest extends TestCase
         $this->assertStringContainsString('id="cerrar-sesion"', $encabezado[0]);
     }
 
-    public function test_the_purchase_form_does_not_ask_for_the_buyer_name(): void
+    public function test_cards_add_products_to_the_cart_instead_of_asking_for_an_address(): void
     {
-        $this->crearProducto();
+        $disponible = $this->crearProducto();
+        $agotado = $this->crearProducto(0);
 
-        $this->get('/tienda')->assertOk()
-            ->assertSee('data-rol="cliente"', false)
-            ->assertDontSee('name="comprador"', false);
+        $html = $this->get('/tienda')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<div class="card-actions" data-sin-rol="administrador bodeguero">\\s*<button[^>]*data-agregar="'.$disponible->id.'" data-nombre="Monitor" data-precio="100.00"\\s*>Agregar al carrito/', $html);
+        $this->assertMatchesRegularExpression('/data-agregar="'.$agotado->id.'"[^>]*disabled>/', $html);
+        $this->assertStringNotContainsString('name="comprador"', $html);
+        $this->assertStringNotContainsString('id="direccion-'.$disponible->id.'"', $html);
     }
 
     public function test_the_registration_panel_is_reserved_for_administrators(): void
@@ -184,7 +188,7 @@ class TiendaTest extends TestCase
 
         $this->get('/tienda')->assertOk()
             ->assertSee('<a href="#/producto/'.$producto->id.'">Monitor</a>', false)
-            ->assertSeeInOrder(['data-vista="producto" hidden', 'id="slider-anterior"', 'id="slider-siguiente"', 'id="slider-miniaturas"', 'id="detalle-compra"'], false);
+            ->assertSeeInOrder(['data-vista="producto" hidden', 'id="slider-anterior"', 'id="slider-siguiente"', 'id="slider-miniaturas"', 'id="detalle-carrito"'], false);
     }
 
     public function test_the_product_form_accepts_up_to_eight_photo_urls(): void
