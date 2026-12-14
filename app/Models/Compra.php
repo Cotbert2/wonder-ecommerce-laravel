@@ -24,4 +24,9 @@ class Compra extends Model
     {
         return $this->belongsTo(User::class, 'user_id');
     }
+
+    public function pedido(): BelongsTo
+    {
+        return $this->belongsTo(Pedido::class);
+    }
 }
