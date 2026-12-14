@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\CompraController;
 use App\Http\Controllers\Api\InventarioController;
 use App\Http\Controllers\Api\MovimientoController;
+use App\Http\Controllers\Api\PedidoController;
 use App\Http\Controllers\Api\ProductoController;
 use App\Http\Controllers\Api\VentaController;
 use App\Http\Controllers\AuthController;
@@ -23,4 +24,5 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/mis-compras', [CompraController::class, 'index'])->middleware('can:comprar');
     Route::get('/compras/{compra}', [CompraController::class, 'show'])->middleware('can:view,compra');
     Route::post('/productos/{producto}/compras', [CompraController::class, 'store'])->middleware('can:comprar');
+    Route::post('/pedidos', [PedidoController::class, 'store'])->middleware('can:comprar');
 });
