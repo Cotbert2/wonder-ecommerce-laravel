@@ -12,6 +12,7 @@ use App\Exceptions\TotalExcedidoException;
 use App\Mail\ComprobanteCompra;
 use App\Models\Compra;
 use App\Models\MovimientoStock;
+use App\Models\Pedido;
 use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
@@ -36,11 +37,7 @@ class CompraService
     {
         $datos = ['producto' => $producto->getKey(), 'usuario' => $comprador->getKey(), 'cantidad' => $cantidad];
 
-        if ($cantidad <= 0) {
-            Log::channel('tienda')->warning('Compra rechazada: cantidad inválida', $datos);
-
-            throw new CantidadInvalidaException;
-        }
+        $this->validarCantidad($cantidad, $datos);
 
         if (trim($direccion) === '') {
             Log::channel('tienda')->warning('Compra rechazada: dirección vacía', $datos);
@@ -48,55 +45,12 @@ class CompraService
             throw new DatoObligatorioException('dirección');
         }
 
-        [$compra, $productoComprado] = DB::transaction(function () use ($producto, $comprador, $cantidad, $direccion, $datos): array {
+        $compra = DB::transaction(function () use ($producto, $comprador, $cantidad, $direccion, $datos): Compra {
             $productoBloqueado = Producto::query()->lockForUpdate()->findOrFail($producto->getKey());
 
-            if ($productoBloqueado->stock <= 0) {
-                Log::channel('tienda')->warning('Compra rechazada: producto sin stock', $datos);
-
-                throw new ProductoSinStockException;
-            }
-
-            if ($cantidad > $productoBloqueado->stock) {
-                Log::channel('tienda')->warning('Compra rechazada: stock insuficiente', $datos + ['stock_disponible' => $productoBloqueado->stock]);
-
-                throw new StockInsuficienteException($productoBloqueado->stock);
-            }
-
-            $total = $productoBloqueado->precio * $cantidad;
-
-            if ($total > self::TOTAL_MAXIMO) {
-                Log::channel('tienda')->warning('Compra rechazada: total excedido', $datos + ['total' => $total]);
-
-                throw new TotalExcedidoException(self::TOTAL_MAXIMO);
-            }
-
-            $compra = new Compra;
-            $compra->producto_id = $productoBloqueado->id;
-            $compra->user_id = $comprador->getKey();
-            $compra->nombre_producto = $productoBloqueado->nombre;
-            $compra->comprador = $comprador->name;
-            $compra->cantidad = $cantidad;
-            $compra->precio_unitario = $productoBloqueado->precio;
-            $compra->total = $total;
-            $compra->direccion = trim($direccion);
-            $compra->save();
-
-            $productoBloqueado->stock = $productoBloqueado->stock - $cantidad;
-            $productoBloqueado->save();
-
-            $movimiento = new MovimientoStock;
-            $movimiento->producto_id = $productoBloqueado->id;
-            $movimiento->user_id = $comprador->getKey();
-            $movimiento->compra_id = $compra->id;
-            $movimiento->tipo = TipoMovimiento::Venta;
-            $movimiento->cantidad = $cantidad;
-            $movimiento->stock_resultante = $productoBloqueado->stock;
-            $movimiento->motivo = 'Compra #'.$compra->id;
-            $movimiento->save();
-
-            return [$compra, $productoBloqueado];
+            return $this->registrarLinea($productoBloqueado, $comprador, $cantidad, $direccion, $datos);
         });
+        $productoComprado = $compra->producto;
 
         // Logged after the commit so a rolled back purchase is never reported as done.
         Log::channel('tienda')->info('Compra realizada', $datos + [
@@ -121,5 +75,66 @@ class CompraService
         }
 
         return $compra;
+    }
+
+    // Every line goes through these rules, whether it is bought alone or inside an order.
+    private function validarCantidad(int $cantidad, array $datos): void
+    {
+        if ($cantidad <= 0) {
+            Log::channel('tienda')->warning('Compra rechazada: cantidad inválida', $datos);
+
+            throw new CantidadInvalidaException;
+        }
+    }
+
+    // The caller must have locked the product row inside the open transaction.
+    private function registrarLinea(Producto $productoBloqueado, User $comprador, int $cantidad, string $direccion, array $datos, ?Pedido $pedido = null): Compra
+    {
+        if ($productoBloqueado->stock <= 0) {
+            Log::channel('tienda')->warning('Compra rechazada: producto sin stock', $datos);
+
+            throw new ProductoSinStockException;
+        }
+
+        if ($cantidad > $productoBloqueado->stock) {
+            Log::channel('tienda')->warning('Compra rechazada: stock insuficiente', $datos + ['stock_disponible' => $productoBloqueado->stock]);
+
+            throw new StockInsuficienteException($productoBloqueado->stock);
+        }
+
+        $total = $productoBloqueado->precio * $cantidad;
+
+        if ($total > self::TOTAL_MAXIMO) {
+            Log::channel('tienda')->warning('Compra rechazada: total excedido', $datos + ['total' => $total]);
+
+            throw new TotalExcedidoException(self::TOTAL_MAXIMO);
+        }
+
+        $compra = new Compra;
+        $compra->producto_id = $productoBloqueado->id;
+        $compra->user_id = $comprador->getKey();
+        $compra->pedido_id = $pedido?->getKey();
+        $compra->nombre_producto = $productoBloqueado->nombre;
+        $compra->comprador = $comprador->name;
+        $compra->cantidad = $cantidad;
+        $compra->precio_unitario = $productoBloqueado->precio;
+        $compra->total = $total;
+        $compra->direccion = trim($direccion);
+        $compra->save();
+
+        $productoBloqueado->stock = $productoBloqueado->stock - $cantidad;
+        $productoBloqueado->save();
+
+        $movimiento = new MovimientoStock;
+        $movimiento->producto_id = $productoBloqueado->id;
+        $movimiento->user_id = $comprador->getKey();
+        $movimiento->compra_id = $compra->id;
+        $movimiento->tipo = TipoMovimiento::Venta;
+        $movimiento->cantidad = $cantidad;
+        $movimiento->stock_resultante = $productoBloqueado->stock;
+        $movimiento->motivo = 'Compra #'.$compra->id;
+        $movimiento->save();
+
+        return $compra->setRelation('producto', $productoBloqueado);
     }
 }
