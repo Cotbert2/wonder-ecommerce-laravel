@@ -64,6 +64,22 @@ Authorization: Bearer {{administrador.response.body.access_token}}
 
 {"cantidad": 1, "direccion": "Av. Principal 100 y Secundaria, Quito"}
 
+### Confirmar el carrito como un pedido (solo cliente)
+POST {{host}}/pedidos
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
+
+{"direccion": "Av. Principal 100 y Secundaria, Quito", "productos": [{"id": 3, "cantidad": 1}, {"id": 5, "cantidad": 2}]}
+
+### Pedido con un producto sin stock suficiente: 422 y no se guarda ninguna línea
+POST {{host}}/pedidos
+Accept: application/json
+Content-Type: application/json
+Authorization: Bearer {{cliente.response.body.access_token}}
+
+{"direccion": "Av. Principal 100 y Secundaria, Quito", "productos": [{"id": 5, "cantidad": 1}, {"id": 3, "cantidad": 9999}]}
+
 ### Mis compras (solo cliente)
 GET {{host}}/mis-compras
 Accept: application/json
