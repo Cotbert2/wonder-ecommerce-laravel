@@ -53,6 +53,7 @@ class CompraController extends Controller
     {
         return [
             'id' => $compra->id,
+            'pedido' => $compra->pedido_id,
             'fecha' => $compra->created_at->format('Y-m-d H:i'),
             'producto_id' => $compra->producto_id,
             'producto' => $compra->nombre_producto,

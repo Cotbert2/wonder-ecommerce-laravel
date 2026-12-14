@@ -46,6 +46,20 @@ class MisComprasTest extends TestCase
             ->assertDontSee('Calle de Luis 2');
     }
 
+    public function test_each_purchase_shows_the_order_it_belongs_to(): void
+    {
+        $ana = User::factory()->create();
+        $servicio = app(CompraService::class);
+        $pedido = $servicio->confirmarPedido($ana, [$this->crearProducto()->id => 1, $this->crearProducto()->id => 2], 'Calle de Ana 1');
+        $suelta = $servicio->comprar($this->crearProducto(), $ana, 1, 'Calle de Ana 1');
+
+        $compras = collect($this->actingAs($ana, 'api')->getJson('/api/mis-compras')->assertOk()->json('compras'))->keyBy('id');
+
+        $this->assertSame([$pedido->id, $pedido->id], $pedido->lineas->map(fn ($linea) => $compras[$linea->id]['pedido'])->all());
+        $this->assertNull($compras[$suelta->id]['pedido']);
+        $this->actingAs($ana, 'api')->getJson('/api/compras/'.$pedido->lineas[0]->id)->assertOk()->assertJsonPath('pedido', $pedido->id);
+    }
+
     public function test_only_the_owner_can_open_a_purchase(): void
     {
         $ana = User::factory()->create();
