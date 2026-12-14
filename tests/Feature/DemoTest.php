@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Compra;
 use App\Models\MovimientoStock;
+use App\Models\Pedido;
 use App\Models\Producto;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DemoSeeder;
@@ -22,8 +23,13 @@ class DemoTest extends TestCase
 
         $this->seed(DemoSeeder::class);
 
-        $this->assertSame(10, Compra::query()->count());
-        $this->assertSame(13, MovimientoStock::query()->count());
+        $this->assertSame(13, Compra::query()->count());
+        $this->assertSame(16, MovimientoStock::query()->count());
+        $pedido = Pedido::query()->sole();
+        $this->assertSame('ana@nexo.test', $pedido->usuario->email);
+        $this->assertSame(['Monitor Samsung', 'Teclado Logitech', 'Mouse Logitech'], $pedido->lineas->map->producto->pluck('nombre')->all());
+        $this->assertSame('220.00', $pedido->total());
+        $this->assertSame('2026-12-12 20:15:00', $pedido->created_at->format('Y-m-d H:i:s'));
         $this->assertSame('2026-12-07 09:15:00', MovimientoStock::query()->oldest('id')->first()->created_at->format('Y-m-d H:i:s'));
         $this->assertSame('2026-12-13 09:00:00', Compra::query()->latest('id')->first()->created_at->format('Y-m-d H:i:s'));
 
