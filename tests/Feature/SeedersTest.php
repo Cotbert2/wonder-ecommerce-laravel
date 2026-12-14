@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Rol;
+use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -19,6 +20,21 @@ class SeedersTest extends TestCase
 
         $this->assertDatabaseCount('users', 16);
         $this->assertDatabaseCount('productos', 8);
+        $this->assertDatabaseCount('imagenes_producto', 21);
+    }
+
+    public function test_every_demo_product_has_at_least_two_photos(): void
+    {
+        $this->seed();
+
+        foreach (Producto::query()->with('imagenes')->get() as $producto) {
+            $this->assertGreaterThanOrEqual(2, $producto->imagenes->count(), $producto->nombre);
+            $this->assertSame(range(0, $producto->imagenes->count() - 1), $producto->imagenes->pluck('orden')->all());
+
+            foreach ($producto->imagenes as $imagen) {
+                $this->assertStringStartsWith('https://images.pexels.com/photos/', $imagen->url);
+            }
+        }
     }
 
     public function test_every_team_member_has_one_subaddressed_account_per_role(): void
