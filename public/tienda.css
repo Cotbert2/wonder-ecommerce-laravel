@@ -111,6 +111,9 @@ input:focus { border-color: #719b30; outline: none; box-shadow: 0 0 0 3px #9bbc6
 .account-card { padding: 22px 25px; background: #fff; border: 1px solid #e0e5d7; border-radius: 13px; }
 .account-title { font-size: 20px; margin-bottom: 16px; }
 .login-form { display: flex; flex-direction: column; gap: 14px; }
+.adjust-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; gap: 12px; }
+.adjust-form .button { width: auto; gap: 14px; }
+.account-card:not([hidden]) + .purchases-section { margin-top: 40px; }
 .session-info p { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
 .role-badge { padding: 4px 8px; border-radius: 4px; background: var(--lime); color: var(--ink); font-size: 9px; letter-spacing: 1.2px; text-transform: uppercase; }
 .button-light { width: 100%; background: transparent; color: var(--ink); border: 1px solid #cbd3bf; }
@@ -199,6 +202,7 @@ td { padding: 19px 22px; border-top: 1px solid #e9ede3; overflow-wrap: anywhere;
     .store-layout { grid-template-columns: minmax(0, 1fr) 270px; gap: 22px; }
     .product-grid { grid-template-columns: 1fr; }
     .registration-panel { padding: 22px; }
+    .adjust-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 720px) {
@@ -233,6 +237,8 @@ td { padding: 19px 22px; border-top: 1px solid #e9ede3; overflow-wrap: anywhere;
     .purchases-section { margin-top: 34px; }
     .history-label { display: none; }
     .history-filters { grid-template-columns: 1fr 1fr; }
+    .adjust-form { grid-template-columns: 1fr 1fr; }
+    .adjust-form label:first-child, .adjust-form label:nth-child(4), .adjust-form .button { grid-column: 1 / -1; }
     .kpi-grid, .dashboard-grid { grid-template-columns: 1fr; }
     th, td { padding: 15px; }
     table { min-width: 580px; }
