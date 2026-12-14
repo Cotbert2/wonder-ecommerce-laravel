@@ -104,6 +104,7 @@ class TiendaTest extends TestCase
 
         $this->get('/tienda')->assertOk()
             ->assertSee('id="ajuste" class="account-card" aria-labelledby="adjust-title" data-rol="bodeguero" hidden', false)
+            ->assertSeeInOrder(['data-vista="inventario"', 'id="ajuste"', 'id="historial"'], false)
             ->assertSeeInOrder(['<option value="2">Audífonos</option>', '<option value="1">teclado</option>'], false);
     }
 

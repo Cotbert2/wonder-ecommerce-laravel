@@ -105,28 +105,6 @@
                             <button id="cerrar-sesion" class="button button-light" type="button">Cerrar sesión</button>
                         </div>
                     </section>
-
-                    <section id="ajuste" class="account-card" aria-labelledby="adjust-title" data-rol="bodeguero" hidden>
-                        <p class="eyebrow section-eyebrow">BODEGA</p>
-                        <h2 id="adjust-title" class="account-title">Ajustar stock</h2>
-                        <form id="form-ajuste" class="login-form">
-                            <label for="ajuste-producto">Producto<select id="ajuste-producto" name="producto" required>
-                                @foreach ($productos->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE) as $producto)
-                                    <option value="{{ $producto->id }}">{{ $producto->nombre }}</option>
-                                @endforeach
-                            </select></label>
-                            <div class="form-row">
-                                <label for="ajuste-tipo">Movimiento<select id="ajuste-tipo" name="tipo" required>
-                                    <option value="reposicion">Reposición</option>
-                                    <option value="retiro">Retiro</option>
-                                </select></label>
-                                <label for="ajuste-cantidad">Cantidad<input id="ajuste-cantidad" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
-                            </div>
-                            <label for="ajuste-motivo">Motivo<input id="ajuste-motivo" name="motivo" placeholder="Motivo del ajuste" maxlength="255" required></label>
-                            <button class="button button-dark" type="submit">Guardar ajuste <span aria-hidden="true">↗</span></button>
-                        </form>
-                    </section>
-
                 </div>
             </div>
         </div>
@@ -207,6 +185,25 @@
         </div>
 
         <div class="view" data-vista="inventario" hidden>
+            <section id="ajuste" class="account-card" aria-labelledby="adjust-title" data-rol="bodeguero" hidden>
+                <p class="eyebrow section-eyebrow">BODEGA</p>
+                <h2 id="adjust-title" class="account-title">Ajustar stock</h2>
+                <form id="form-ajuste" class="adjust-form">
+                    <label for="ajuste-producto">Producto<select id="ajuste-producto" name="producto" required>
+                        @foreach ($productos->sortBy('nombre', SORT_NATURAL | SORT_FLAG_CASE) as $producto)
+                            <option value="{{ $producto->id }}">{{ $producto->nombre }}</option>
+                        @endforeach
+                    </select></label>
+                    <label for="ajuste-tipo">Movimiento<select id="ajuste-tipo" name="tipo" required>
+                        <option value="reposicion">Reposición</option>
+                        <option value="retiro">Retiro</option>
+                    </select></label>
+                    <label for="ajuste-cantidad">Cantidad<input id="ajuste-cantidad" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
+                    <label for="ajuste-motivo">Motivo<input id="ajuste-motivo" name="motivo" placeholder="Motivo del ajuste" maxlength="255" required></label>
+                    <button class="button button-dark" type="submit">Guardar ajuste <span aria-hidden="true">↗</span></button>
+                </form>
+            </section>
+
             <section id="historial" class="purchases-section" aria-labelledby="history-title" data-rol="bodeguero administrador" hidden>
                 <div class="section-heading"><div><p class="eyebrow section-eyebrow">INVENTARIO</p><h2 id="history-title">Historial de stock<span class="heading-dot">.</span></h2></div><span class="history-label">REPOSICIONES, RETIROS Y VENTAS</span></div>
                 <form id="form-historial" class="history-filters">
