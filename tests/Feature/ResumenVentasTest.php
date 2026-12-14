@@ -54,6 +54,24 @@ class ResumenVentasTest extends TestCase
             ->assertJsonPath('stock_bajo.1.nombre', 'Teclado');
     }
 
+    public function test_an_order_counts_as_one_purchase_with_all_its_units(): void
+    {
+        $cliente = User::factory()->create();
+        $mouse = $this->crearProducto('Mouse', 25, 10);
+        $teclado = $this->crearProducto('Teclado', 45, 10);
+        app(CompraService::class)->confirmarPedido($cliente, [$mouse->id => 2, $teclado->id => 1], 'Quito');
+        app(CompraService::class)->comprar($mouse, $cliente, 1, 'Quito');
+
+        $resumen = $this->actingAs(User::factory()->administrador()->create(), 'api')
+            ->getJson('/api/ventas/resumen')
+            ->assertOk()
+            ->json();
+
+        $this->assertSame(['compras' => 2, 'unidades' => 4, 'ingresos' => '120.00'], $resumen['totales']);
+        $this->assertSame(['fecha' => now()->format('Y-m-d'), 'compras' => 2, 'total' => '120.00'], end($resumen['por_dia']));
+        $this->assertSame(['producto' => 'Mouse', 'unidades' => 3, 'total' => '75.00'], $resumen['mas_vendidos'][0]);
+    }
+
     public function test_only_administrators_can_see_the_sales_summary(): void
     {
         foreach ([User::factory()->create(), User::factory()->bodeguero()->create()] as $usuario) {

@@ -16,12 +16,13 @@ class VentaService
         $desde = now()->subDays(self::DIAS_RESUMEN - 1)->startOfDay();
         $porDia = Compra::query()
             ->where('created_at', '>=', $desde)
-            ->get(['created_at', 'total'])
+            ->get(['id', 'pedido_id', 'created_at', 'total'])
             ->groupBy(fn (Compra $compra) => $compra->created_at->format('Y-m-d'));
 
         return [
             'totales' => [
-                'compras' => Compra::query()->count(),
+                // An order is one purchase for the buyer, even though each of its products is stored as its own line.
+                'compras' => Compra::query()->whereNull('pedido_id')->count() + Compra::query()->whereNotNull('pedido_id')->distinct()->count('pedido_id'),
                 'unidades' => (int) Compra::query()->sum('cantidad'),
                 'ingresos' => $this->importe(Compra::query()->sum('total')),
             ],
@@ -30,7 +31,7 @@ class VentaService
                 $fecha = $desde->copy()->addDays($dias)->format('Y-m-d');
                 $compras = $porDia->get($fecha, collect());
 
-                return ['fecha' => $fecha, 'compras' => $compras->count(), 'total' => $this->importe($compras->sum('total'))];
+                return ['fecha' => $fecha, 'compras' => $compras->unique(fn (Compra $compra) => $compra->pedido_id ? 'pedido-'.$compra->pedido_id : 'compra-'.$compra->id)->count(), 'total' => $this->importe($compras->sum('total'))];
             })->all(),
             'mas_vendidos' => Compra::query()
                 ->selectRaw('nombre_producto, sum(cantidad) as unidades, sum(total) as total')
