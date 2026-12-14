@@ -23,6 +23,11 @@ class ProductoService
         return Producto::query()->orderBy('id')->get();
     }
 
+    public function detalle(Producto $producto): Producto
+    {
+        return $producto->load('imagenes');
+    }
+
     public function crear(string $nombre, string $descripcion, float $precio, int $stock, array $imagenes = []): Producto
     {
         $datos = ['nombre' => $nombre, 'precio' => $precio, 'stock' => $stock];
