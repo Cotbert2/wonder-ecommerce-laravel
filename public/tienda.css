@@ -90,6 +90,7 @@ h2 { margin: 0; font-size: 27px; font-weight: 650; line-height: 1.2; letter-spac
 .product-visual svg { width: 143px; height: 115px; margin-top: 12px; }
 .product-category { position: absolute; left: 17px; top: 16px; font-size: 7px; letter-spacing: 1.5px; }
 .visual-plus { position: absolute; right: 15px; bottom: 10px; font-size: 19px; font-weight: 300; }
+.product-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .product-content { padding: 19px; }
 .product-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 h3 { margin: 0; font-size: 16px; letter-spacing: -.4px; font-weight: 650; overflow-wrap: anywhere; }

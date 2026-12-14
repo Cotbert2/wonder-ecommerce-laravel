@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Events\CompraRealizada;
 use App\Events\ProductoCreado;
 use App\Exceptions\ProductoSinStockException;
+use App\Models\ImagenProducto;
 use App\Models\Producto;
 use App\Models\User;
 use App\Services\CompraService;
@@ -156,6 +157,25 @@ class TiendaTest extends TestCase
 
         $this->assertMatchesRegularExpression('/data-insignia="1"\s+hidden/', $html);
         $this->assertDoesNotMatchRegularExpression('/data-insignia="2"\s+hidden/', $html);
+    }
+
+    public function test_cards_show_the_main_photo_only_when_the_product_has_one(): void
+    {
+        $conFoto = $this->crearProducto();
+        $this->crearProducto();
+
+        foreach (['https://ejemplo.test/lateral.jpg', 'https://ejemplo.test/frente.jpg'] as $orden => $url) {
+            $imagen = new ImagenProducto;
+            $imagen->producto_id = $conFoto->id;
+            $imagen->url = $url;
+            $imagen->orden = 1 - $orden;
+            $imagen->save();
+        }
+
+        $html = $this->get('/tienda')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<img class="product-photo" src="https://ejemplo.test/frente.jpg"', $html);
+        $this->assertSame(1, substr_count($html, 'class="product-photo"'));
     }
 
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void

@@ -239,6 +239,19 @@ function actualizarStock(productoId, stock) {
     insignia.textContent = stock === 0 ? '✕ Agotado' : '⚠ Pocas unidades';
 }
 
+// A photo that cannot load is hidden, so the card falls back to its illustration.
+function ocultarSiFalla(imagen) {
+    imagen.addEventListener('error', () => {
+        imagen.hidden = true;
+    });
+
+    if (imagen.complete && imagen.naturalWidth === 0) {
+        imagen.hidden = true;
+    }
+}
+
+document.querySelectorAll('.product-photo').forEach(ocultarSiFalla);
+
 const buscarProducto = document.getElementById('buscar-producto');
 
 function sinTildes(texto) {
