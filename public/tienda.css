@@ -208,6 +208,8 @@ td { padding: 19px 22px; border-top: 1px solid #e9ede3; overflow-wrap: anywhere;
     .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .registration-panel { padding: 22px; }
     .adjust-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dashboard-card:first-child { grid-column: 1 / -1; }
 }
 
 @media (max-width: 720px) {
