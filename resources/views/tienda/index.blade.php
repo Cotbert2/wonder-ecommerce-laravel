@@ -73,6 +73,9 @@
                                 <span class="product-category">NEXO / TECH</span>
                                 <svg viewBox="0 0 160 120" fill="none"><rect x="25" y="15" width="110" height="73" rx="7" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2"/><rect x="32" y="22" width="96" height="59" rx="3" stroke="currentColor" stroke-opacity=".25"/><path d="M65 101h30M80 89v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m71 42-10 10 10 10m18-20 10 10-10 10m-6-25-6 30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 <span class="visual-plus">+</span>
+                                @if ($producto->imagenes->isNotEmpty())
+                                    <img class="product-photo" src="{{ $producto->imagenes->first()->url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
+                                @endif
                             </div>
                             <div class="product-content">
                                 <div class="product-heading"><h3>{{ $producto->nombre }}</h3><span class="product-price">${{ $producto->precio }}</span></div>

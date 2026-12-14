@@ -20,7 +20,7 @@ class ProductoService
 
     public function catalogo(): Collection
     {
-        return Producto::query()->orderBy('id')->get();
+        return Producto::query()->with('imagenes')->orderBy('id')->get();
     }
 
     public function detalle(Producto $producto): Producto
