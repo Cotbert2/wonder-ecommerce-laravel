@@ -17,6 +17,7 @@ const accesoPorVista = {
     inventario: ['bodeguero', 'administrador'],
     'mis-compras': ['cliente'],
 };
+const vistaPrincipal = { visitante: 'catalogo', cliente: 'catalogo', bodeguero: 'inventario', administrador: 'ventas' };
 const vistas = document.querySelectorAll('[data-vista]');
 
 function rolActual() {
@@ -24,7 +25,7 @@ function rolActual() {
 }
 
 function vistaInicial() {
-    return 'catalogo';
+    return vistaPrincipal[rolActual()];
 }
 
 function mostrarVista() {
