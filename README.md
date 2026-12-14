@@ -65,6 +65,21 @@ En desarrollo todos los correos llegan a Mailpit; ninguno sale a una bandeja rea
 
 El rol se guarda en la base de datos y se valida en cada petición con Gates y una Policy. El token también lo incluye, pero solo para que la interfaz muestre los paneles que corresponden.
 
+## Pantallas de la tienda
+
+La tienda en `/tienda` muestra una pantalla a la vez y el menú solo ofrece las del rol con sesión iniciada. Cada pantalla tiene su ruta, así que se puede recargar o compartir el enlace.
+
+| Pantalla | Ruta | Quién la ve |
+|---|---|---|
+| Catálogo | `#/catalogo` | Todos, también sin sesión |
+| Iniciar sesión | `#/ingresar` | Quien no tiene sesión |
+| Mis compras | `#/mis-compras` | Cliente |
+| Inventario (ajuste de stock e historial) | `#/inventario` | Bodeguero; el administrador solo ve el historial |
+| Ventas | `#/ventas` | Administrador |
+| Registrar producto | `#/productos` | Administrador |
+
+Después de iniciar sesión, el cliente llega al catálogo, el bodeguero a inventario y el administrador a ventas. Si alguien abre una ruta que no le corresponde, vuelve a su pantalla principal. Esa redirección es solo de la interfaz: la protección real está en la API.
+
 ## API
 
 Todas las rutas, salvo el inicio de sesión, requieren el encabezado `Authorization: Bearer <token>`. Sin token se responde 401; con un rol que no tiene permiso, 403; con datos inválidos o una regla de negocio incumplida, 422 con el mensaje en español.
