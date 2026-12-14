@@ -34,6 +34,7 @@ class DemoSeeder extends Seeder
             [2, '13:25', 'comprar', 'ana@nexo.test', 'Audífonos HyperX', 1],
             [1, '10:40', 'comprar', 'luis@nexo.test', 'Computador de escritorio', 1],
             [1, '18:05', 'comprar', 'ana@nexo.test', 'SSD Kingston', 2],
+            [1, '20:15', 'pedido', 'ana@nexo.test', ['Monitor Samsung' => 1, 'Teclado Logitech' => 1, 'Mouse Logitech' => 1]],
             [0, '09:00', 'comprar', 'luis@nexo.test', 'Mouse Logitech', 3],
         ];
 
@@ -41,19 +42,35 @@ class DemoSeeder extends Seeder
 
         try {
             foreach ($operaciones as $operacion) {
-                [$dias, $hora, $accion, $email, $nombreProducto, $cantidad] = $operacion;
+                [$dias, $hora, $accion, $email] = $operacion;
                 Carbon::setTestNow($hoy->copy()->subDays($dias)->setTimeFromTimeString($hora));
                 $usuario = User::query()->where('email', $email)->firstOrFail();
-                $producto = Producto::query()->where('nombre', $nombreProducto)->firstOrFail();
 
                 match ($accion) {
-                    'comprar' => $compras->comprar($producto, $usuario, $cantidad, $direcciones[$email]),
-                    'reponer' => $inventario->reponer($producto, $usuario, $cantidad, $operacion[6]),
-                    'retirar' => $inventario->retirar($producto, $usuario, $cantidad, $operacion[6]),
+                    'pedido' => $compras->confirmarPedido($usuario, $this->lineasDe($operacion[4]), $direcciones[$email]),
+                    'comprar' => $compras->comprar($this->producto($operacion[4]), $usuario, $operacion[5], $direcciones[$email]),
+                    'reponer' => $inventario->reponer($this->producto($operacion[4]), $usuario, $operacion[5], $operacion[6]),
+                    'retirar' => $inventario->retirar($this->producto($operacion[4]), $usuario, $operacion[5], $operacion[6]),
                 };
             }
         } finally {
             Carbon::setTestNow();
         }
+    }
+
+    private function producto(string $nombre): Producto
+    {
+        return Producto::query()->where('nombre', $nombre)->firstOrFail();
+    }
+
+    private function lineasDe(array $cantidades): array
+    {
+        $lineas = [];
+
+        foreach ($cantidades as $nombre => $cantidad) {
+            $lineas[$this->producto($nombre)->id] = $cantidad;
+        }
+
+        return $lineas;
     }
 }
