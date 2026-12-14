@@ -33,6 +33,7 @@ button { cursor: pointer; }
 .navigation { display: flex; gap: 32px; font-size: 13px; font-weight: 600; }
 .navigation a { transition: color .2s; }
 .navigation a:hover { color: #608b26; }
+.navigation a[aria-current="page"] { color: #4f7420; text-decoration: underline; text-decoration-color: #9bbc6a; text-decoration-thickness: 2px; text-underline-offset: 9px; }
 .header-account { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .header-account .session-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .header-account .session-info p { margin: 0; flex-wrap: nowrap; min-width: 0; }

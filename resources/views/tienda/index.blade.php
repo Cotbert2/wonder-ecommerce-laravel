@@ -17,7 +17,7 @@
                 nexo<span class="brand-dot">.</span>
             </a>
             <nav class="navigation" aria-label="Navegación principal">
-                <a href="#/catalogo">Catálogo</a>
+                <a href="#/catalogo" aria-current="page">Catálogo</a>
                 <a href="#/ventas" data-rol="administrador" hidden>Ventas</a>
                 <a href="#/productos" data-rol="administrador" hidden>Registrar producto</a>
                 <a href="#/inventario" data-rol="bodeguero administrador" hidden>Inventario</a>

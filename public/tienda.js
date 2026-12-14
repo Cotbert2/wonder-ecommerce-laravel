@@ -44,6 +44,14 @@ function mostrarVista() {
     vistas.forEach((elemento) => {
         elemento.hidden = elemento.dataset.vista !== vista;
     });
+
+    document.querySelectorAll('.navigation a').forEach((enlace) => {
+        if (enlace.getAttribute('href') === '#/' + vista) {
+            enlace.setAttribute('aria-current', 'page');
+        } else {
+            enlace.removeAttribute('aria-current');
+        }
+    });
 }
 
 window.addEventListener('hashchange', () => {
