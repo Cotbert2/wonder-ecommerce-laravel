@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Events\ProductoCreado;
+use App\Models\ImagenProducto;
+use App\Models\Producto;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use RuntimeException;
 use Tests\TestCase;
 
 class ProductoApiTest extends TestCase
@@ -31,6 +34,50 @@ class ProductoApiTest extends TestCase
 
         $this->assertDatabaseHas('productos', ['nombre' => 'Monitor', 'precio' => 150.5, 'stock' => 4]);
         Event::assertDispatched(ProductoCreado::class, fn (ProductoCreado $evento) => $evento->nombre === 'Monitor');
+    }
+
+    public function test_an_administrator_registers_a_product_with_its_images_in_order(): void
+    {
+        $imagenes = ['https://ejemplo.test/frente.jpg', 'http://ejemplo.test/lateral.jpg'];
+
+        $respuesta = $this->actingAs(User::factory()->administrador()->create(), 'api')
+            ->postJson('/api/productos', $this->datosValidos + ['imagenes' => $imagenes])
+            ->assertCreated()
+            ->assertJsonPath('producto.imagenes', $imagenes);
+
+        $this->assertSame($imagenes, Producto::findOrFail($respuesta->json('producto.id'))->imagenes()->pluck('url')->all());
+    }
+
+    public function test_image_urls_must_be_web_addresses_and_at_most_eight(): void
+    {
+        $administrador = User::factory()->administrador()->create();
+
+        $this->actingAs($administrador, 'api')
+            ->postJson('/api/productos', $this->datosValidos + ['imagenes' => ['javascript:alert(1)']])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors', ['imagenes.0' => ['Cada imagen debe ser una URL que empiece con http:// o https://.']]);
+
+        $this->actingAs($administrador, 'api')
+            ->postJson('/api/productos', $this->datosValidos + ['imagenes' => array_fill(0, 9, 'https://ejemplo.test/foto.jpg')])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.imagenes', ['Un producto admite como máximo 8 imágenes.']);
+
+        $this->assertDatabaseCount('productos', 0);
+    }
+
+    public function test_a_failed_image_rolls_back_the_new_product(): void
+    {
+        Event::listen('eloquent.creating: '.ImagenProducto::class, function (): void {
+            throw new RuntimeException('Falla simulada');
+        });
+
+        $this->actingAs(User::factory()->administrador()->create(), 'api')
+            ->postJson('/api/productos', $this->datosValidos + ['imagenes' => ['https://ejemplo.test/frente.jpg']])
+            ->assertServerError();
+
+        $this->assertDatabaseCount('productos', 0);
+        $this->assertDatabaseCount('imagenes_producto', 0);
+        Event::assertNotDispatched(ProductoCreado::class);
     }
 
     public function test_a_guest_cannot_register_products(): void
