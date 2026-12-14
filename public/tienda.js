@@ -13,6 +13,7 @@ const accesoPorVista = {
     catalogo: ['visitante', 'cliente', 'bodeguero', 'administrador'],
     ingresar: ['visitante'],
     producto: ['visitante', 'cliente', 'bodeguero', 'administrador'],
+    carrito: ['visitante', 'cliente'],
     ventas: ['administrador'],
     productos: ['administrador'],
     inventario: ['bodeguero', 'administrador'],
@@ -48,7 +49,7 @@ function mostrarVista() {
         elemento.hidden = elemento.dataset.vista !== vista;
     });
 
-    document.querySelectorAll('.navigation a').forEach((enlace) => {
+    document.querySelectorAll('.navigation a, .cart-link').forEach((enlace) => {
         if (enlace.getAttribute('href') === '#/' + vista) {
             enlace.setAttribute('aria-current', 'page');
         } else {
@@ -58,6 +59,10 @@ function mostrarVista() {
 
     if (vista === 'producto') {
         cargarProducto(Number(parametro));
+    }
+
+    if (vista === 'carrito') {
+        pintarCarrito();
     }
 }
 
@@ -191,6 +196,8 @@ function pintarSesion() {
         elemento.hidden = Boolean(usuario) && elemento.dataset.sinRol.split(' ').includes(usuario.rol);
     });
 
+    formPedido.direccion.value = '';
+    pintarCarrito();
     mostrarVista();
 }
 
@@ -251,7 +258,119 @@ function moverCarritoDeVisitante(usuario) {
     return true;
 }
 
-function pintarCarrito() {}
+const contadorCarrito = document.getElementById('carrito-cantidad');
+const listaCarrito = document.getElementById('carrito-lineas');
+const formPedido = document.getElementById('form-pedido');
+
+function importe(valor) {
+    return '$' + valor.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+// The catalog cards hold the live stock, so the cart can warn before the server rejects the order.
+function stockConocido(productoId) {
+    const elemento = document.getElementById('stock-' + productoId);
+
+    return elemento ? Number(elemento.textContent) : null;
+}
+
+function cambiarCantidad(productoId, cantidad) {
+    guardarCarrito(leerCarrito().map((linea) => (linea.id === productoId ? { ...linea, cantidad } : linea)));
+}
+
+function lineaDeCarrito(linea) {
+    const fila = document.createElement('li');
+    fila.className = 'cart-line';
+
+    const datos = document.createElement('div');
+    const nombre = document.createElement('a');
+    nombre.className = 'cart-line-name';
+    nombre.href = '#/producto/' + linea.id;
+    nombre.textContent = linea.nombre;
+    const precio = document.createElement('span');
+    precio.className = 'cart-line-meta';
+    precio.textContent = importe(Number(linea.precio)) + ' c/u';
+    datos.append(nombre, precio);
+
+    const stock = stockConocido(linea.id);
+
+    if (stock !== null && linea.cantidad > stock) {
+        const advertencia = document.createElement('span');
+        advertencia.className = 'cart-line-warning';
+        advertencia.textContent = stock === 0 ? 'Agotado' : 'Solo quedan ' + textoDeStock(stock);
+        datos.append(advertencia);
+    }
+
+    const cantidad = document.createElement('input');
+    cantidad.type = 'number';
+    cantidad.min = '1';
+    cantidad.step = '1';
+    cantidad.value = linea.cantidad;
+    cantidad.setAttribute('aria-label', 'Cantidad de ' + linea.nombre);
+    cantidad.addEventListener('change', () => {
+        const valor = Math.floor(Number(cantidad.value));
+        cambiarCantidad(linea.id, Number.isFinite(valor) && valor >= 1 ? valor : 1);
+    });
+
+    const subtotal = document.createElement('strong');
+    subtotal.className = 'cart-line-subtotal';
+    subtotal.textContent = importe(Number(linea.precio) * linea.cantidad);
+
+    const quitar = document.createElement('button');
+    quitar.type = 'button';
+    quitar.className = 'button-remove';
+    quitar.textContent = 'Quitar';
+    quitar.setAttribute('aria-label', 'Quitar ' + linea.nombre + ' del carrito');
+    quitar.addEventListener('click', () => {
+        guardarCarrito(leerCarrito().filter((otra) => otra.id !== linea.id));
+    });
+
+    fila.append(datos, cantidad, subtotal, quitar);
+
+    return fila;
+}
+
+function pintarCarrito() {
+    const lineas = leerCarrito();
+    const unidades = lineas.reduce((suma, linea) => suma + linea.cantidad, 0);
+
+    contadorCarrito.textContent = unidades;
+    document.getElementById('enlace-carrito').setAttribute('aria-label', 'Carrito, ' + unidades + (unidades === 1 ? ' unidad' : ' unidades'));
+    document.getElementById('carrito-vacio').hidden = lineas.length > 0;
+    document.getElementById('carrito-contenido').hidden = lineas.length === 0;
+    listaCarrito.replaceChildren(...lineas.map(lineaDeCarrito));
+    document.getElementById('carrito-total').textContent = importe(lineas.reduce((suma, linea) => suma + Number(linea.precio) * linea.cantidad, 0));
+
+    if (sesion.usuario && formPedido.direccion.value === '') {
+        formPedido.direccion.value = localStorage.getItem('nexo.direccion.' + sesion.usuario.id) ?? '';
+    }
+}
+
+formPedido.addEventListener('submit', (evento) => {
+    evento.preventDefault();
+
+    enviar(formPedido, async () => {
+        const lineas = leerCarrito();
+        const direccion = formPedido.direccion.value.trim();
+        const { estado, cuerpo, referencia } = await api('POST', '/pedidos', {
+            direccion,
+            productos: lineas.map((linea) => ({ id: linea.id, cantidad: linea.cantidad })),
+        });
+
+        if (estado !== 201) {
+            mostrarError(mensajeDeError(estado, cuerpo, referencia));
+
+            return;
+        }
+
+        // The cart is emptied only after the server confirms, so a rejected order never loses what the customer chose.
+        guardarCarrito([]);
+        localStorage.setItem('nexo.direccion.' + sesion.usuario.id, direccion);
+        Object.entries(cuerpo.stock).forEach(([productoId, stock]) => actualizarStock(Number(productoId), stock));
+        cargarMisCompras();
+        location.hash = '#/mis-compras';
+        avisar('Pedido #' + cuerpo.pedido.id + ' registrado: ' + cuerpo.pedido.lineas.length + (cuerpo.pedido.lineas.length === 1 ? ' producto' : ' productos') + ' por $' + cuerpo.pedido.total + '.');
+    });
+});
 
 document.querySelectorAll('[data-agregar]').forEach((boton) => {
     boton.addEventListener('click', () => {
@@ -291,6 +410,12 @@ formLogin.addEventListener('submit', (evento) => {
         }
 
         formLogin.reset();
+
+        // A visitor who was filling a cart signs in to confirm it, so the cart is the next stop.
+        if (cuerpo.usuario.rol === 'cliente' && leerCarrito(claveCarrito(null)).length > 0) {
+            history.replaceState(null, '', '#/carrito');
+        }
+
         guardarSesion(cuerpo.access_token, cuerpo.usuario);
         avisar('Hola, ' + cuerpo.usuario.nombre + '. Iniciaste sesión como ' + (nombresDeRol[cuerpo.usuario.rol] ?? cuerpo.usuario.rol).toLowerCase() + '.');
     });
@@ -310,6 +435,11 @@ function actualizarStock(productoId, stock) {
 
     if (botonAgregar) {
         botonAgregar.disabled = stock === 0;
+    }
+
+    if (leerCarrito().some((linea) => linea.id === Number(productoId))) {
+        // The card is updated first below, so the cart reads the new stock on its next paint.
+        queueMicrotask(pintarCarrito);
     }
 
     const elemento = document.getElementById('stock-' + productoId);
@@ -703,7 +833,7 @@ function pintarMisCompras() {
 
     if (visibles.length === 0) {
         const fila = filaDeMensaje(misCompras.length === 0 ? 'Aún no tienes compras' : 'Sin coincidencias', misCompras.length === 0 ? 'Tus compras aparecerán aquí.' : 'Ninguna compra coincide con la búsqueda.');
-        fila.cells[0].colSpan = 6;
+        fila.cells[0].colSpan = 7;
         filasMisCompras.replaceChildren(fila);
 
         return;
@@ -712,7 +842,8 @@ function pintarMisCompras() {
     filasMisCompras.replaceChildren(...visibles.map((compra) => {
         const fila = document.createElement('tr');
 
-        [compra.fecha, compra.producto, compra.cantidad, '$' + compra.precio_unitario, '$' + compra.total, compra.direccion].forEach((valor) => {
+        // A single-product purchase made through the API or the console belongs to no order.
+        [compra.pedido ? '#' + compra.pedido : '—', compra.fecha, compra.producto, compra.cantidad, '$' + compra.precio_unitario, '$' + compra.total, compra.direccion].forEach((valor) => {
             const celda = document.createElement('td');
             celda.textContent = String(valor);
             fila.append(celda);

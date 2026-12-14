@@ -24,6 +24,7 @@
                 <a href="#/mis-compras" data-rol="cliente" hidden>Mis compras</a>
             </nav>
             <div class="header-account">
+                <a id="enlace-carrito" class="cart-link" href="#/carrito" data-sin-rol="administrador bodeguero">Carrito <span id="carrito-cantidad" class="cart-count">0</span></a>
                 <a class="button button-dark button-inline" href="#/ingresar" data-sin-rol="administrador bodeguero cliente">Iniciar sesión <span aria-hidden="true">↗</span></a>
                 <div id="sesion-activa" class="session-info" hidden>
                     <p><span id="sesion-nombre"></span><span id="sesion-rol" class="role-badge"></span></p>
@@ -126,6 +127,28 @@
             </article>
         </div>
 
+        <div class="view" data-vista="carrito" hidden>
+            <section id="carrito" class="purchases-section" aria-labelledby="cart-title">
+                <div class="section-heading"><div><p class="eyebrow section-eyebrow">TU PEDIDO</p><h2 id="cart-title">Carrito<span class="heading-dot">.</span></h2></div></div>
+                <div id="carrito-vacio" class="cart-empty">
+                    <p>Tu carrito está vacío.</p>
+                    <a class="button button-light button-inline" href="#/catalogo">Ver el catálogo <span aria-hidden="true">↗</span></a>
+                </div>
+                <div id="carrito-contenido" class="cart-layout" hidden>
+                    <ul id="carrito-lineas" class="cart-lines"></ul>
+                    <aside class="cart-summary" aria-label="Resumen del pedido">
+                        <p class="cart-total"><span>Total</span><strong id="carrito-total">$0.00</strong></p>
+                        <form id="form-pedido" class="checkout-form" data-rol="cliente" hidden>
+                            <label for="pedido-direccion">Dirección de envío<input id="pedido-direccion" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
+                            <button class="button button-dark" type="submit">Confirmar compra <span aria-hidden="true">↗</span></button>
+                        </form>
+                        <p class="purchase-hint" data-sin-rol="administrador bodeguero cliente"><a href="#/ingresar">Inicia sesión como cliente</a> para confirmar la compra.</p>
+                        <p class="cart-note">El precio y el stock se confirman al registrar el pedido.</p>
+                    </aside>
+                </div>
+            </section>
+        </div>
+
         <div class="view view-narrow" data-vista="ingresar" hidden>
             <section id="cuenta" class="account-card" aria-labelledby="account-title">
                 <p class="eyebrow section-eyebrow">TU CUENTA</p>
@@ -216,7 +239,7 @@
                 </div>
                 <div class="table-container" role="region" aria-label="Mis compras" tabindex="0">
                     <table>
-                        <thead><tr><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Total</th><th scope="col">Dirección</th></tr></thead>
+                        <thead><tr><th scope="col">Pedido</th><th scope="col">Fecha</th><th scope="col">Producto</th><th scope="col">Cantidad</th><th scope="col">Precio unitario</th><th scope="col">Total</th><th scope="col">Dirección</th></tr></thead>
                         <tbody id="mis-compras-filas">
                             <tr><td colspan="6" class="table-empty"><strong>Aún no tienes compras</strong><p>Tus compras aparecerán aquí.</p></td></tr>
                         </tbody>
