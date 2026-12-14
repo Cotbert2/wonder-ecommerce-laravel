@@ -11,4 +11,9 @@ class Producto extends Model
     {
         return $this->hasMany(MovimientoStock::class);
     }
+
+    public function imagenes(): HasMany
+    {
+        return $this->hasMany(ImagenProducto::class)->orderBy('orden');
+    }
 }
