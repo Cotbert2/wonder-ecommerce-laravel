@@ -161,6 +161,17 @@
                         <label for="precio">Precio ($)<input id="precio" type="number" step="0.01" name="precio" placeholder="0.00" min="0.01" max="999999.99" required></label>
                         <label for="stock">Stock inicial<input id="stock" type="number" name="stock" placeholder="0" min="0" max="2147483647" step="1" required></label>
                     </div>
+                    <fieldset class="image-fields">
+                        <legend>Fotos del producto <span class="optional">(opcional)</span></legend>
+                        <p class="field-help">Pega el enlace de cada foto, empezando por la principal. Máximo {{ \App\Services\ProductoService::MAXIMO_IMAGENES }}.</p>
+                        <div id="lista-imagenes" data-maximo="{{ \App\Services\ProductoService::MAXIMO_IMAGENES }}">
+                            <div class="image-row">
+                                <input type="url" name="imagenes[]" placeholder="https://ejemplo.com/foto.jpg" maxlength="2048" aria-label="Enlace de la foto 1">
+                                <button class="button-remove" type="button" aria-label="Quitar la foto 1">Quitar</button>
+                            </div>
+                        </div>
+                        <button id="agregar-imagen" class="button button-light button-inline" type="button">Agregar otra foto <span aria-hidden="true">＋</span></button>
+                    </fieldset>
                     <button class="button button-dark" type="submit">Registrar producto <span aria-hidden="true">＋</span></button>
                 </form>
                 <p class="panel-footnote">Un nuevo equipo. Una nueva oportunidad.</p>
