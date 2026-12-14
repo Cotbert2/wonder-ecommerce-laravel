@@ -23,7 +23,13 @@
                 <a href="#/inventario" data-rol="bodeguero administrador" hidden>Inventario</a>
                 <a href="#/mis-compras" data-rol="cliente" hidden>Mis compras</a>
             </nav>
-            <span class="header-caption">TECNOLOGÍA QUE CONECTA</span>
+            <div class="header-account">
+                <a class="button button-dark button-inline" href="#/ingresar" data-sin-rol="administrador bodeguero cliente">Iniciar sesión <span aria-hidden="true">↗</span></a>
+                <div id="sesion-activa" class="session-info" hidden>
+                    <p><span id="sesion-nombre"></span><span id="sesion-rol" class="role-badge"></span></p>
+                    <button id="cerrar-sesion" class="button button-light button-inline" type="button">Cerrar sesión</button>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -53,60 +59,55 @@
                 </div>
             </section>
 
-            <div class="store-layout">
-                <section id="catalogo" class="catalog" aria-labelledby="catalog-title">
-                    <div class="section-heading">
-                        <div><p class="eyebrow section-eyebrow">ENCUENTRA TU FAVORITO</p><h2 id="catalog-title">Productos disponibles<span class="heading-dot">.</span></h2></div>
-                        <span class="section-symbol" aria-hidden="true">↙</span>
-                    </div>
-                    <label for="buscar-producto" class="catalog-search">Buscar producto<input id="buscar-producto" type="search" placeholder="Nombre o descripción" maxlength="255"></label>
-                    <p id="catalogo-sin-resultados" class="catalog-empty" hidden>Ningún producto coincide con la búsqueda.</p>
-                    <div class="product-grid">
-                        @forelse ($productos as $producto)
-                            <article class="product-card" data-buscar="{{ mb_strtolower($producto->nombre.' '.$producto->descripcion) }}">
-                                <div class="product-visual" aria-hidden="true">
-                                    <span class="product-category">NEXO / TECH</span>
-                                    <svg viewBox="0 0 160 120" fill="none"><rect x="25" y="15" width="110" height="73" rx="7" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2"/><rect x="32" y="22" width="96" height="59" rx="3" stroke="currentColor" stroke-opacity=".25"/><path d="M65 101h30M80 89v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m71 42-10 10 10 10m18-20 10 10-10 10m-6-25-6 30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                                    <span class="visual-plus">+</span>
-                                </div>
-                                <div class="product-content">
-                                    <div class="product-heading"><h3>{{ $producto->nombre }}</h3><span class="product-price">${{ $producto->precio }}</span></div>
-                                    <p class="product-description">{{ $producto->descripcion }}</p>
-                                    <p class="stock-label">Stock: <span id="stock-{{ $producto->id }}">{{ $producto->stock }}</span> <span data-unidades="{{ $producto->id }}">{{ $producto->stock === 1 ? 'unidad' : 'unidades' }}</span></p>
-                                    <span class="stock-badge {{ $producto->stock === 0 ? 'stock-badge-critical' : 'stock-badge-warning' }}" data-insignia="{{ $producto->id }}" @if ($producto->stock > $umbralStock) hidden @endif>{{ $producto->stock === 0 ? '✕ Agotado' : '⚠ Pocas unidades' }}</span>
-                                    <form class="purchase-form" data-producto="{{ $producto->id }}" data-rol="cliente" hidden>
-                                        <div class="purchase-fields">
-                                            <label for="direccion-{{ $producto->id }}">Dirección de envío<input id="direccion-{{ $producto->id }}" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
-                                            <label for="cantidad-{{ $producto->id }}">Cantidad<input id="cantidad-{{ $producto->id }}" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
-                                        </div>
-                                        <button class="button button-dark" type="submit">Comprar <span aria-hidden="true">↗</span></button>
-                                    </form>
-                                    <p class="purchase-hint" data-sin-rol="administrador bodeguero cliente">Inicia sesión como cliente para comprar.</p>
-                                    <p class="purchase-hint" data-rol="administrador bodeguero" hidden>Las compras están disponibles solo para clientes.</p>
-                                </div>
-                            </article>
-                        @empty
-                            <div class="empty-state"><span class="empty-icon" aria-hidden="true">＋</span><h3>Todo empieza con un producto</h3><p>Registra el primer equipo para darle vida al catálogo.</p><a href="#/productos" data-rol="administrador" hidden>Registrar un producto <span aria-hidden="true">↗</span></a></div>
-                        @endforelse
-                    </div>
-                </section>
-
-                <div class="side-column">
-                    <section id="cuenta" class="account-card" aria-labelledby="account-title">
-                        <p class="eyebrow section-eyebrow">TU CUENTA</p>
-                        <h2 id="account-title" class="account-title">Inicia sesión</h2>
-                        <form id="form-login" class="login-form">
-                            <label for="login-email">Correo<input id="login-email" type="email" name="email" placeholder="nombre@ejemplo.com" autocomplete="username" maxlength="255" required></label>
-                            <label for="login-password">Contraseña<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
-                            <button class="button button-dark" type="submit">Iniciar sesión <span aria-hidden="true">↗</span></button>
-                        </form>
-                        <div id="sesion-activa" class="session-info" hidden>
-                            <p><span id="sesion-nombre"></span><span id="sesion-rol" class="role-badge"></span></p>
-                            <button id="cerrar-sesion" class="button button-light" type="button">Cerrar sesión</button>
-                        </div>
-                    </section>
+            <section id="catalogo" class="catalog" aria-labelledby="catalog-title">
+                <div class="section-heading">
+                    <div><p class="eyebrow section-eyebrow">ENCUENTRA TU FAVORITO</p><h2 id="catalog-title">Productos disponibles<span class="heading-dot">.</span></h2></div>
+                    <span class="section-symbol" aria-hidden="true">↙</span>
                 </div>
-            </div>
+                <label for="buscar-producto" class="catalog-search">Buscar producto<input id="buscar-producto" type="search" placeholder="Nombre o descripción" maxlength="255"></label>
+                <p id="catalogo-sin-resultados" class="catalog-empty" hidden>Ningún producto coincide con la búsqueda.</p>
+                <div class="product-grid">
+                    @forelse ($productos as $producto)
+                        <article class="product-card" data-buscar="{{ mb_strtolower($producto->nombre.' '.$producto->descripcion) }}">
+                            <div class="product-visual" aria-hidden="true">
+                                <span class="product-category">NEXO / TECH</span>
+                                <svg viewBox="0 0 160 120" fill="none"><rect x="25" y="15" width="110" height="73" rx="7" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2"/><rect x="32" y="22" width="96" height="59" rx="3" stroke="currentColor" stroke-opacity=".25"/><path d="M65 101h30M80 89v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m71 42-10 10 10 10m18-20 10 10-10 10m-6-25-6 30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                <span class="visual-plus">+</span>
+                            </div>
+                            <div class="product-content">
+                                <div class="product-heading"><h3>{{ $producto->nombre }}</h3><span class="product-price">${{ $producto->precio }}</span></div>
+                                <p class="product-description">{{ $producto->descripcion }}</p>
+                                <p class="stock-label">Stock: <span id="stock-{{ $producto->id }}">{{ $producto->stock }}</span> <span data-unidades="{{ $producto->id }}">{{ $producto->stock === 1 ? 'unidad' : 'unidades' }}</span></p>
+                                <span class="stock-badge {{ $producto->stock === 0 ? 'stock-badge-critical' : 'stock-badge-warning' }}" data-insignia="{{ $producto->id }}" @if ($producto->stock > $umbralStock) hidden @endif>{{ $producto->stock === 0 ? '✕ Agotado' : '⚠ Pocas unidades' }}</span>
+                                <form class="purchase-form" data-producto="{{ $producto->id }}" data-rol="cliente" hidden>
+                                    <div class="purchase-fields">
+                                        <label for="direccion-{{ $producto->id }}">Dirección de envío<input id="direccion-{{ $producto->id }}" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
+                                        <label for="cantidad-{{ $producto->id }}">Cantidad<input id="cantidad-{{ $producto->id }}" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
+                                    </div>
+                                    <button class="button button-dark" type="submit">Comprar <span aria-hidden="true">↗</span></button>
+                                </form>
+                                <p class="purchase-hint" data-sin-rol="administrador bodeguero cliente">Inicia sesión como cliente para comprar.</p>
+                                <p class="purchase-hint" data-rol="administrador bodeguero" hidden>Las compras están disponibles solo para clientes.</p>
+                            </div>
+                        </article>
+                    @empty
+                        <div class="empty-state"><span class="empty-icon" aria-hidden="true">＋</span><h3>Todo empieza con un producto</h3><p>Registra el primer equipo para darle vida al catálogo.</p><a href="#/productos" data-rol="administrador" hidden>Registrar un producto <span aria-hidden="true">↗</span></a></div>
+                    @endforelse
+                </div>
+            </section>
+        </div>
+
+        <div class="view view-narrow" data-vista="ingresar" hidden>
+            <section id="cuenta" class="account-card" aria-labelledby="account-title">
+                <p class="eyebrow section-eyebrow">TU CUENTA</p>
+                <h2 id="account-title" class="account-title">Inicia sesión</h2>
+                <p class="account-description">Usa el correo y la contraseña de tu cuenta para comprar o administrar la tienda.</p>
+                <form id="form-login" class="login-form">
+                    <label for="login-email">Correo<input id="login-email" type="email" name="email" placeholder="nombre@ejemplo.com" autocomplete="username" maxlength="255" required></label>
+                    <label for="login-password">Contraseña<input id="login-password" type="password" name="password" autocomplete="current-password" required></label>
+                    <button class="button button-dark" type="submit">Iniciar sesión <span aria-hidden="true">↗</span></button>
+                </form>
+            </section>
         </div>
 
         <div class="view view-narrow" data-vista="productos" hidden>

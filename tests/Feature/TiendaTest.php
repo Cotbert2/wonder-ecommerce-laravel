@@ -71,12 +71,16 @@ class TiendaTest extends TestCase
         }
     }
 
-    public function test_the_store_offers_sign_in_from_the_side_panel(): void
+    public function test_sign_in_has_its_own_view_and_the_session_lives_in_the_header(): void
     {
-        $this->get('/tienda')->assertOk()
-            ->assertSee('id="form-login"', false)
-            ->assertSee('autocomplete="current-password"', false)
-            ->assertSee('id="cerrar-sesion"', false);
+        $html = $this->get('/tienda')->assertOk()
+            ->assertSee('href="#/ingresar"', false)
+            ->assertSeeInOrder(['data-vista="ingresar" hidden', 'id="form-login"', 'autocomplete="current-password"'], false)
+            ->assertDontSee('class="side-column"', false)
+            ->getContent();
+
+        preg_match('/<header.*?<\/header>/s', $html, $encabezado);
+        $this->assertStringContainsString('id="cerrar-sesion"', $encabezado[0]);
     }
 
     public function test_the_purchase_form_does_not_ask_for_the_buyer_name(): void
