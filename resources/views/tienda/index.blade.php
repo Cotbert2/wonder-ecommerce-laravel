@@ -82,14 +82,9 @@
                                 <p class="product-description">{{ $producto->descripcion }}</p>
                                 <p class="stock-label">Stock: <span id="stock-{{ $producto->id }}">{{ $producto->stock }}</span> <span data-unidades="{{ $producto->id }}">{{ $producto->stock === 1 ? 'unidad' : 'unidades' }}</span></p>
                                 <span class="stock-badge {{ $producto->stock === 0 ? 'stock-badge-critical' : 'stock-badge-warning' }}" data-insignia="{{ $producto->id }}" @if ($producto->stock > $umbralStock) hidden @endif>{{ $producto->stock === 0 ? '✕ Agotado' : '⚠ Pocas unidades' }}</span>
-                                <form class="purchase-form" data-producto="{{ $producto->id }}" data-rol="cliente" hidden>
-                                    <div class="purchase-fields">
-                                        <label for="direccion-{{ $producto->id }}">Dirección de envío<input id="direccion-{{ $producto->id }}" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
-                                        <label for="cantidad-{{ $producto->id }}">Cantidad<input id="cantidad-{{ $producto->id }}" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
-                                    </div>
-                                    <button class="button button-dark" type="submit">Comprar <span aria-hidden="true">↗</span></button>
-                                </form>
-                                <p class="purchase-hint" data-sin-rol="administrador bodeguero cliente">Inicia sesión como cliente para comprar.</p>
+                                <div class="card-actions" data-sin-rol="administrador bodeguero">
+                                    <button class="button button-dark" type="button" data-agregar="{{ $producto->id }}" data-nombre="{{ $producto->nombre }}" data-precio="{{ number_format((float) $producto->precio, 2, '.', '') }}" @disabled($producto->stock === 0)>Agregar al carrito <span aria-hidden="true">＋</span></button>
+                                </div>
                                 <p class="purchase-hint" data-rol="administrador bodeguero" hidden>Las compras están disponibles solo para clientes.</p>
                             </div>
                         </article>
@@ -122,14 +117,10 @@
                     <p id="detalle-precio" class="detail-price"></p>
                     <p id="detalle-descripcion" class="product-description"></p>
                     <p class="stock-label">Stock: <span id="detalle-stock"></span></p>
-                    <form id="detalle-compra" class="purchase-form" data-producto="" data-rol="cliente" hidden>
-                        <div class="purchase-fields">
-                            <label for="detalle-direccion">Dirección de envío<input id="detalle-direccion" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
-                            <label for="detalle-cantidad">Cantidad<input id="detalle-cantidad" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
-                        </div>
-                        <button class="button button-dark" type="submit">Comprar <span aria-hidden="true">↗</span></button>
+                    <form id="detalle-carrito" class="purchase-form detail-cart-form" data-producto="" data-sin-rol="administrador bodeguero">
+                        <label for="detalle-cantidad">Cantidad<input id="detalle-cantidad" type="number" name="cantidad" value="1" min="1" max="2147483647" step="1" required></label>
+                        <button class="button button-dark" type="submit">Agregar al carrito <span aria-hidden="true">＋</span></button>
                     </form>
-                    <p class="purchase-hint" data-sin-rol="administrador bodeguero cliente">Inicia sesión como cliente para comprar.</p>
                     <p class="purchase-hint" data-rol="administrador bodeguero" hidden>Las compras están disponibles solo para clientes.</p>
                 </div>
             </article>
