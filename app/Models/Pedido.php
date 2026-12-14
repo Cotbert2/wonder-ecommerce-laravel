@@ -13,6 +13,11 @@ class Pedido extends Model
         return $this->hasMany(Compra::class)->orderBy('id');
     }
 
+    public function total(): string
+    {
+        return number_format((float) $this->lineas->sum('total'), 2, '.', '');
+    }
+
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
