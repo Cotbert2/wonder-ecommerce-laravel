@@ -6,6 +6,7 @@ use App\Events\ProductoCreado;
 use App\Models\ImagenProducto;
 use App\Models\Producto;
 use App\Models\User;
+use App\Services\ProductoService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use RuntimeException;
@@ -78,6 +79,27 @@ class ProductoApiTest extends TestCase
         $this->assertDatabaseCount('productos', 0);
         $this->assertDatabaseCount('imagenes_producto', 0);
         Event::assertNotDispatched(ProductoCreado::class);
+    }
+
+    public function test_anyone_can_see_a_product_with_its_images(): void
+    {
+        $producto = app(ProductoService::class)->crear('Monitor', 'Monitor de escritorio', 150.5, 4, ['https://ejemplo.test/frente.jpg', 'https://ejemplo.test/lateral.jpg']);
+
+        $this->getJson('/api/productos/'.$producto->id)
+            ->assertOk()
+            ->assertExactJson(['producto' => [
+                'id' => $producto->id,
+                'nombre' => 'Monitor',
+                'descripcion' => 'Monitor de escritorio',
+                'precio' => '150.50',
+                'stock' => 4,
+                'imagenes' => ['https://ejemplo.test/frente.jpg', 'https://ejemplo.test/lateral.jpg'],
+            ]]);
+    }
+
+    public function test_an_unknown_product_returns_404(): void
+    {
+        $this->getJson('/api/productos/999')->assertNotFound();
     }
 
     public function test_a_guest_cannot_register_products(): void

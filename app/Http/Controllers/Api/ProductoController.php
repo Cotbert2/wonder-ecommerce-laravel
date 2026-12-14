@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Exceptions\TiendaException;
 use App\Http\Controllers\Controller;
+use App\Models\Producto;
 use App\Services\ProductoService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -39,16 +40,23 @@ class ProductoController extends Controller
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json([
-            'message' => 'Producto registrado.',
-            'producto' => [
-                'id' => $producto->id,
-                'nombre' => $producto->nombre,
-                'descripcion' => $producto->descripcion,
-                'precio' => number_format((float) $producto->precio, 2, '.', ''),
-                'stock' => $producto->stock,
-                'imagenes' => $producto->imagenes->pluck('url'),
-            ],
-        ], 201);
+        return response()->json(['message' => 'Producto registrado.', 'producto' => $this->datosDe($producto)], 201);
+    }
+
+    public function show(Producto $producto, ProductoService $servicio): JsonResponse
+    {
+        return response()->json(['producto' => $this->datosDe($servicio->detalle($producto))]);
+    }
+
+    private function datosDe(Producto $producto): array
+    {
+        return [
+            'id' => $producto->id,
+            'nombre' => $producto->nombre,
+            'descripcion' => $producto->descripcion,
+            'precio' => number_format((float) $producto->precio, 2, '.', ''),
+            'stock' => $producto->stock,
+            'imagenes' => $producto->imagenes->pluck('url'),
+        ];
     }
 }
