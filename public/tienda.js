@@ -11,6 +11,7 @@ const sesion = { token: localStorage.getItem('nexo.token'), usuario: null, verif
 // Roles allowed to open each view; "visitante" is anyone without a session.
 const accesoPorVista = {
     catalogo: ['visitante', 'cliente', 'bodeguero', 'administrador'],
+    ingresar: ['visitante'],
     ventas: ['administrador'],
     productos: ['administrador'],
     inventario: ['bodeguero', 'administrador'],
@@ -145,9 +146,7 @@ async function enviar(formulario, accion) {
 function pintarSesion() {
     const usuario = sesion.usuario;
 
-    formLogin.hidden = Boolean(usuario);
     sesionActiva.hidden = !usuario;
-    document.getElementById('account-title').textContent = usuario ? 'Sesión activa' : 'Inicia sesión';
 
     if (usuario) {
         document.getElementById('sesion-nombre').textContent = usuario.nombre;
