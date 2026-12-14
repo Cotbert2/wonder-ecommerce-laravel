@@ -69,16 +69,16 @@
                 <div class="product-grid">
                     @forelse ($productos as $producto)
                         <article class="product-card" data-buscar="{{ mb_strtolower($producto->nombre.' '.$producto->descripcion) }}">
-                            <div class="product-visual" aria-hidden="true">
+                            <a class="product-visual" href="#/producto/{{ $producto->id }}" tabindex="-1" aria-hidden="true">
                                 <span class="product-category">NEXO / TECH</span>
                                 <svg viewBox="0 0 160 120" fill="none"><rect x="25" y="15" width="110" height="73" rx="7" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2"/><rect x="32" y="22" width="96" height="59" rx="3" stroke="currentColor" stroke-opacity=".25"/><path d="M65 101h30M80 89v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m71 42-10 10 10 10m18-20 10 10-10 10m-6-25-6 30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                                 <span class="visual-plus">+</span>
                                 @if ($producto->imagenes->isNotEmpty())
                                     <img class="product-photo" src="{{ $producto->imagenes->first()->url }}" alt="" loading="lazy" referrerpolicy="no-referrer">
                                 @endif
-                            </div>
+                            </a>
                             <div class="product-content">
-                                <div class="product-heading"><h3>{{ $producto->nombre }}</h3><span class="product-price">${{ $producto->precio }}</span></div>
+                                <div class="product-heading"><h3><a href="#/producto/{{ $producto->id }}">{{ $producto->nombre }}</a></h3><span class="product-price">${{ $producto->precio }}</span></div>
                                 <p class="product-description">{{ $producto->descripcion }}</p>
                                 <p class="stock-label">Stock: <span id="stock-{{ $producto->id }}">{{ $producto->stock }}</span> <span data-unidades="{{ $producto->id }}">{{ $producto->stock === 1 ? 'unidad' : 'unidades' }}</span></p>
                                 <span class="stock-badge {{ $producto->stock === 0 ? 'stock-badge-critical' : 'stock-badge-warning' }}" data-insignia="{{ $producto->id }}" @if ($producto->stock > $umbralStock) hidden @endif>{{ $producto->stock === 0 ? '✕ Agotado' : '⚠ Pocas unidades' }}</span>
@@ -98,6 +98,41 @@
                     @endforelse
                 </div>
             </section>
+        </div>
+
+        <div class="view" data-vista="producto" hidden>
+            <a class="back-link" href="#/catalogo"><span aria-hidden="true">←</span> Volver al catálogo</a>
+            <article class="product-detail" aria-labelledby="detalle-nombre">
+                <div class="slider" aria-roledescription="carrusel" aria-label="Fotos del producto">
+                    <div class="slider-frame">
+                        <img id="slider-imagen" class="slider-image" alt="" referrerpolicy="no-referrer">
+                        <div id="slider-vacio" class="slider-empty" hidden>
+                            <svg viewBox="0 0 160 120" fill="none"><rect x="25" y="15" width="110" height="73" rx="7" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="2"/><rect x="32" y="22" width="96" height="59" rx="3" stroke="currentColor" stroke-opacity=".25"/><path d="M65 101h30M80 89v12" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="m71 42-10 10 10 10m18-20 10 10-10 10m-6-25-6 30" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <p id="slider-vacio-texto">Este producto todavía no tiene fotos.</p>
+                        </div>
+                        <button id="slider-anterior" class="slider-button slider-previous" type="button" aria-label="Foto anterior">‹</button>
+                        <button id="slider-siguiente" class="slider-button slider-next" type="button" aria-label="Foto siguiente">›</button>
+                    </div>
+                    <p id="slider-posicion" class="slider-position" aria-live="polite"></p>
+                    <div id="slider-miniaturas" class="slider-thumbnails"></div>
+                </div>
+                <div class="product-detail-info">
+                    <p class="eyebrow section-eyebrow">NEXO / TECH</p>
+                    <h2 id="detalle-nombre"></h2>
+                    <p id="detalle-precio" class="detail-price"></p>
+                    <p id="detalle-descripcion" class="product-description"></p>
+                    <p class="stock-label">Stock: <span id="detalle-stock"></span></p>
+                    <form id="detalle-compra" class="purchase-form" data-producto="" data-rol="cliente" hidden>
+                        <div class="purchase-fields">
+                            <label for="detalle-direccion">Dirección de envío<input id="detalle-direccion" name="direccion" placeholder="Calle, número y ciudad" maxlength="255" autocomplete="street-address" required></label>
+                            <label for="detalle-cantidad">Cantidad<input id="detalle-cantidad" type="number" name="cantidad" placeholder="0" min="1" max="2147483647" step="1" required></label>
+                        </div>
+                        <button class="button button-dark" type="submit">Comprar <span aria-hidden="true">↗</span></button>
+                    </form>
+                    <p class="purchase-hint" data-sin-rol="administrador bodeguero cliente">Inicia sesión como cliente para comprar.</p>
+                    <p class="purchase-hint" data-rol="administrador bodeguero" hidden>Las compras están disponibles solo para clientes.</p>
+                </div>
+            </article>
         </div>
 
         <div class="view view-narrow" data-vista="ingresar" hidden>

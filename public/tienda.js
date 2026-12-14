@@ -12,6 +12,7 @@ const sesion = { token: localStorage.getItem('nexo.token'), usuario: null, verif
 const accesoPorVista = {
     catalogo: ['visitante', 'cliente', 'bodeguero', 'administrador'],
     ingresar: ['visitante'],
+    producto: ['visitante', 'cliente', 'bodeguero', 'administrador'],
     ventas: ['administrador'],
     productos: ['administrador'],
     inventario: ['bodeguero', 'administrador'],
@@ -34,10 +35,12 @@ function mostrarVista() {
         return;
     }
 
-    const pedida = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
-    const vista = accesoPorVista[pedida]?.includes(rolActual()) ? pedida : vistaInicial();
+    const [seccion, parametro] = (location.hash.startsWith('#/') ? location.hash.slice(2) : '').split('/');
+    // Only the product view takes a parameter, and it must be a numeric id.
+    const valida = accesoPorVista[seccion]?.includes(rolActual()) && (seccion === 'producto') === /^\d+$/.test(parametro ?? '');
+    const vista = valida ? seccion : vistaInicial();
 
-    if (pedida !== vista) {
+    if (!valida) {
         history.replaceState(null, '', '#/' + vista);
     }
 
@@ -52,6 +55,10 @@ function mostrarVista() {
             enlace.removeAttribute('aria-current');
         }
     });
+
+    if (vista === 'producto') {
+        cargarProducto(Number(parametro));
+    }
 }
 
 window.addEventListener('hashchange', () => {
@@ -223,7 +230,15 @@ formLogin.addEventListener('submit', (evento) => {
     });
 });
 
+function textoDeStock(stock) {
+    return stock + (stock === 1 ? ' unidad' : ' unidades');
+}
+
 function actualizarStock(productoId, stock) {
+    if (Number(formDetalle.dataset.producto) === Number(productoId)) {
+        document.getElementById('detalle-stock').textContent = textoDeStock(stock);
+    }
+
     const elemento = document.getElementById('stock-' + productoId);
 
     if (!elemento) {
@@ -292,6 +307,107 @@ document.querySelectorAll('.purchase-form').forEach((formulario) => {
             avisar('Compra registrada: ' + cuerpo.compra.cantidad + ' × ' + cuerpo.compra.producto + ' por $' + cuerpo.compra.total + '.');
         });
     });
+});
+
+const articuloDetalle = document.querySelector('.product-detail');
+const formDetalle = document.getElementById('detalle-compra');
+const imagenSlider = document.getElementById('slider-imagen');
+const sliderVacio = document.getElementById('slider-vacio');
+const sliderVacioTexto = document.getElementById('slider-vacio-texto');
+const botonAnterior = document.getElementById('slider-anterior');
+const botonSiguiente = document.getElementById('slider-siguiente');
+const posicionSlider = document.getElementById('slider-posicion');
+const miniaturas = document.getElementById('slider-miniaturas');
+const slider = { nombre: '', imagenes: [], indice: 0 };
+let productoEnPantalla = null;
+
+function mostrarFoto(indice) {
+    const total = slider.imagenes.length;
+    slider.indice = total === 0 ? 0 : (indice + total) % total;
+
+    imagenSlider.hidden = total === 0;
+    sliderVacio.hidden = total > 0;
+    sliderVacioTexto.textContent = 'Este producto todavía no tiene fotos.';
+    botonAnterior.hidden = total < 2;
+    botonSiguiente.hidden = total < 2;
+    posicionSlider.textContent = total > 1 ? 'Foto ' + (slider.indice + 1) + ' de ' + total : '';
+
+    if (total > 0) {
+        imagenSlider.src = slider.imagenes[slider.indice];
+        imagenSlider.alt = slider.nombre + ', foto ' + (slider.indice + 1) + ' de ' + total;
+    }
+
+    miniaturas.querySelectorAll('button').forEach((boton, posicion) => {
+        boton.setAttribute('aria-current', String(posicion === slider.indice));
+    });
+}
+
+function pintarMiniaturas() {
+    miniaturas.hidden = slider.imagenes.length < 2;
+    miniaturas.replaceChildren(...slider.imagenes.map((url, posicion) => {
+        const boton = document.createElement('button');
+        const foto = document.createElement('img');
+        boton.type = 'button';
+        boton.className = 'slider-thumbnail';
+        boton.setAttribute('aria-label', 'Ver foto ' + (posicion + 1));
+        boton.addEventListener('click', () => mostrarFoto(posicion));
+        foto.src = url;
+        foto.alt = '';
+        foto.loading = 'lazy';
+        foto.referrerPolicy = 'no-referrer';
+        ocultarSiFalla(foto);
+        boton.append(foto);
+
+        return boton;
+    }));
+}
+
+async function cargarProducto(id) {
+    productoEnPantalla = id;
+    articuloDetalle.hidden = true;
+
+    const { estado, cuerpo, referencia } = await api('GET', '/productos/' + id);
+
+    // An answer for a product the user already left must not replace the one on screen.
+    if (productoEnPantalla !== id) {
+        return;
+    }
+
+    if (estado !== 200) {
+        mostrarError(estado === 404 ? 'El producto que buscas no existe.' : mensajeDeError(estado, cuerpo, referencia));
+        history.replaceState(null, '', '#/catalogo');
+        mostrarVista();
+
+        return;
+    }
+
+    const producto = cuerpo.producto;
+    document.getElementById('detalle-nombre').textContent = producto.nombre;
+    document.getElementById('detalle-precio').textContent = '$' + producto.precio;
+    document.getElementById('detalle-descripcion').textContent = producto.descripcion;
+    document.getElementById('detalle-stock').textContent = textoDeStock(producto.stock);
+    formDetalle.dataset.producto = producto.id;
+    slider.nombre = producto.nombre;
+    slider.imagenes = producto.imagenes;
+    pintarMiniaturas();
+    mostrarFoto(0);
+    articuloDetalle.hidden = false;
+}
+
+imagenSlider.addEventListener('error', () => {
+    imagenSlider.hidden = true;
+    sliderVacio.hidden = false;
+    sliderVacioTexto.textContent = 'No se pudo cargar esta foto.';
+});
+
+botonAnterior.addEventListener('click', () => mostrarFoto(slider.indice - 1));
+botonSiguiente.addEventListener('click', () => mostrarFoto(slider.indice + 1));
+
+document.querySelector('.slider').addEventListener('keydown', (evento) => {
+    if (evento.key === 'ArrowLeft' || evento.key === 'ArrowRight') {
+        evento.preventDefault();
+        mostrarFoto(slider.indice + (evento.key === 'ArrowLeft' ? -1 : 1));
+    }
 });
 
 const formProducto = document.getElementById('form-producto');

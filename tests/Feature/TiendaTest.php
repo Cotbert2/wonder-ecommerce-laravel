@@ -178,6 +178,15 @@ class TiendaTest extends TestCase
         $this->assertSame(1, substr_count($html, 'class="product-photo"'));
     }
 
+    public function test_each_card_opens_the_product_view_with_its_photo_slider(): void
+    {
+        $producto = $this->crearProducto();
+
+        $this->get('/tienda')->assertOk()
+            ->assertSee('<a href="#/producto/'.$producto->id.'">Monitor</a>', false)
+            ->assertSeeInOrder(['data-vista="producto" hidden', 'id="slider-anterior"', 'id="slider-siguiente"', 'id="slider-miniaturas"', 'id="detalle-compra"'], false);
+    }
+
     public function test_the_public_store_does_not_expose_buyers_or_addresses(): void
     {
         $producto = $this->crearProducto();
