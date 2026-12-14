@@ -2,10 +2,12 @@
 
 namespace App\Exceptions;
 
+use App\Models\Producto;
+
 class LineaRechazadaException extends TiendaException
 {
-    public function __construct(string $producto, TiendaException $motivo)
+    public function __construct(public readonly Producto $producto, TiendaException $motivo)
     {
-        parent::__construct("{$producto}: {$motivo->getMessage()}", 0, $motivo);
+        parent::__construct("{$producto->nombre}: {$motivo->getMessage()}", 0, $motivo);
     }
 }

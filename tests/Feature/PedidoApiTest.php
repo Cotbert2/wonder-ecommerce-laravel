@@ -41,7 +41,7 @@ class PedidoApiTest extends TestCase
         $respuesta->assertExactJson([
             'message' => 'Pedido registrado.',
             'pedido' => [
-                'id' => $pedido->id,
+                'id' => $pedido->numero,
                 'fecha' => $pedido->created_at->format('Y-m-d H:i'),
                 'direccion' => 'Quito',
                 'total' => '95.00',
@@ -65,7 +65,10 @@ class PedidoApiTest extends TestCase
         $this->actingAs(User::factory()->create(), 'api')->postJson('/api/pedidos', [
             'direccion' => 'Quito',
             'productos' => [['id' => $teclado->id, 'cantidad' => 2], ['id' => $monitor->id, 'cantidad' => 3]],
-        ])->assertStatus(422)->assertExactJson(['message' => 'Monitor: No hay suficiente stock, queda 1 unidad']);
+        ])->assertStatus(422)->assertExactJson([
+            'message' => 'Monitor: No hay suficiente stock, queda 1 unidad',
+            'stock' => [$monitor->id => 1],
+        ]);
 
         $this->assertDatabaseCount('pedidos', 0);
         $this->assertDatabaseCount('compras', 0);
@@ -93,6 +96,27 @@ class PedidoApiTest extends TestCase
         }
 
         $this->assertDatabaseCount('pedidos', 0);
+    }
+
+    public function test_order_numbers_are_consecutive_per_customer_even_after_a_rejection(): void
+    {
+        Mail::fake();
+        $ana = User::factory()->create();
+        $luis = User::factory()->create();
+        $mouse = $this->crearProducto('Mouse', 25, 3);
+        $cuerpo = ['direccion' => 'Quito', 'productos' => [['id' => $mouse->id, 'cantidad' => 1]]];
+
+        $this->actingAs($ana, 'api')->postJson('/api/pedidos', $cuerpo)->assertCreated()->assertJsonPath('pedido.id', 1);
+        $this->actingAs($luis, 'api')->postJson('/api/pedidos', $cuerpo)->assertCreated()->assertJsonPath('pedido.id', 1);
+        $this->actingAs($ana, 'api')->postJson('/api/pedidos', [
+            'direccion' => 'Quito',
+            'productos' => [['id' => $mouse->id, 'cantidad' => 2]],
+        ])->assertUnprocessable()->assertJsonPath('stock.'.$mouse->id, 1);
+        $this->actingAs($ana, 'api')->postJson('/api/pedidos', $cuerpo)->assertCreated()->assertJsonPath('pedido.id', 2);
+        $this->actingAs($luis, 'api')->postJson('/api/pedidos', $cuerpo)
+            ->assertUnprocessable()->assertJsonPath('stock.'.$mouse->id, 0);
+        $this->actingAs($ana, 'api')->getJson('/api/mis-compras')->assertOk()
+            ->assertJsonPath('compras.0.pedido', 2)->assertJsonPath('compras.1.pedido', 1);
     }
 
     public function test_only_customers_can_confirm_an_order(): void

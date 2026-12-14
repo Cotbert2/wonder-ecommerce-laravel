@@ -34,7 +34,7 @@ class CompraService
 
     public function historialDe(User $usuario): Collection
     {
-        return Compra::query()->where('user_id', $usuario->getKey())->orderByDesc('created_at')->orderByDesc('id')->get();
+        return Compra::query()->with('pedido')->where('user_id', $usuario->getKey())->orderByDesc('created_at')->orderByDesc('id')->get();
     }
 
     public function comprar(Producto $producto, User $comprador, int $cantidad, string $direccion): Compra
@@ -92,6 +92,7 @@ class CompraService
         }
 
         $pedido = DB::transaction(function () use ($comprador, $lineas, $direccion): Pedido {
+            User::query()->lock('for no key update')->findOrFail($comprador->getKey());
             // Locking in id order means two carts with the same products always wait for each other instead of deadlocking.
             $productos = Producto::query()->whereKey(array_keys($lineas))->orderBy('id')->lockForUpdate()->get();
 
@@ -101,6 +102,7 @@ class CompraService
 
             $pedido = new Pedido;
             $pedido->user_id = $comprador->getKey();
+            $pedido->numero = Pedido::query()->whereBelongsTo($comprador, 'usuario')->max('numero') + 1;
             $pedido->direccion = trim($direccion);
             $pedido->save();
 
@@ -113,7 +115,7 @@ class CompraService
 
                     return $this->registrarLinea($productoBloqueado, $comprador, $cantidad, $direccion, $datos, $pedido);
                 } catch (TiendaException $e) {
-                    throw new LineaRechazadaException($productoBloqueado->nombre, $e);
+                    throw new LineaRechazadaException($productoBloqueado, $e);
                 }
             });
 

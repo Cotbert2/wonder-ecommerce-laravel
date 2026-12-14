@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\LineaRechazadaException;
+use App\Exceptions\ProductoSinStockException;
+use App\Exceptions\StockInsuficienteException;
 use App\Exceptions\TiendaException;
 use App\Http\Controllers\Controller;
 use App\Models\Compra;
@@ -41,13 +44,18 @@ class PedidoController extends Controller
         try {
             $pedido = $servicio->confirmarPedido(auth('api')->user(), $lineas, trim($datos['direccion']));
         } catch (TiendaException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            $respuesta = ['message' => $e->getMessage()];
+            if ($e instanceof LineaRechazadaException && ($e->getPrevious() instanceof ProductoSinStockException || $e->getPrevious() instanceof StockInsuficienteException)) {
+                $respuesta['stock'] = (object) [$e->producto->id => $e->producto->stock];
+            }
+
+            return response()->json($respuesta, 422);
         }
 
         return response()->json([
             'message' => 'Pedido registrado.',
             'pedido' => [
-                'id' => $pedido->id,
+                'id' => $pedido->numero,
                 'fecha' => $pedido->created_at->format('Y-m-d H:i'),
                 'direccion' => $pedido->direccion,
                 'total' => $pedido->total(),

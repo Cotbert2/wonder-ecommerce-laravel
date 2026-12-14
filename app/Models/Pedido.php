@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Pedido extends Model
 {
+    protected $casts = ['numero' => 'integer'];
+
     public function lineas(): HasMany
     {
         return $this->hasMany(Compra::class)->orderBy('id');

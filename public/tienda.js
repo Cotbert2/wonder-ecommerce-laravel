@@ -62,7 +62,7 @@ function mostrarVista() {
     }
 
     if (vista === 'carrito') {
-        pintarCarrito();
+        ajustarCarritoAlStock();
     }
 }
 
@@ -197,7 +197,7 @@ function pintarSesion() {
     });
 
     formPedido.direccion.value = '';
-    pintarCarrito();
+    ajustarCarritoAlStock();
     mostrarVista();
 }
 
@@ -239,8 +239,23 @@ function sumarAlCarrito(lineas, producto, cantidad) {
 }
 
 function agregarAlCarrito(producto, cantidad) {
-    guardarCarrito(sumarAlCarrito(leerCarrito(), producto, cantidad));
-    avisar('Agregaste ' + cantidad + ' × ' + producto.nombre + ' al carrito.');
+    const lineas = leerCarrito();
+    const stock = stockConocido(producto.id);
+    const agregadas = lineas.find((linea) => linea.id === producto.id)?.cantidad ?? 0;
+
+    if (!Number.isInteger(cantidad) || cantidad < 1) {
+        return;
+    }
+
+    if (stock === null || cantidad + agregadas > stock) {
+        notificarCarrito(stock === 0
+            ? mensajeAgotado(producto.nombre)
+            : producto.nombre + ': puedes agregar hasta ' + textoDeStock(Math.max(0, (stock ?? 0) - agregadas)) + ' más.', true);
+        return;
+    }
+
+    guardarCarrito(sumarAlCarrito(lineas, producto, cantidad));
+    notificarCarrito('Agregaste ' + cantidad + ' × ' + producto.nombre + ' al carrito.');
 }
 
 // What a visitor collected before signing in moves to the customer's own cart.
@@ -261,6 +276,54 @@ function moverCarritoDeVisitante(usuario) {
 const contadorCarrito = document.getElementById('carrito-cantidad');
 const listaCarrito = document.getElementById('carrito-lineas');
 const formPedido = document.getElementById('form-pedido');
+const toasts = document.getElementById('notificaciones-carrito');
+const stockActualizado = new Map();
+let confirmandoPedido = false;
+
+function notificarCarrito(mensaje, advertencia = false) {
+    const toast = document.createElement('div');
+    toast.className = advertencia ? 'cart-toast cart-toast-warning' : 'cart-toast';
+    toast.textContent = mensaje;
+    toasts.append(toast);
+    setTimeout(() => toast.remove(), advertencia ? 8500 : 3500);
+}
+
+function mensajeAgotado(nombre) {
+    return 'Lo lamentamos, actualmente no tenemos stock de ' + nombre + '.';
+}
+
+function ajustarCarritoAlStock() {
+    const lineas = leerCarrito();
+    let huboCambios = false;
+    const ajustadas = lineas.map((linea) => {
+        const stock = stockConocido(linea.id);
+
+        if (stock === null) {
+            return linea;
+        }
+
+        const agotado = stock === 0;
+        const cantidad = agotado ? linea.cantidad : Math.min(linea.cantidad, stock);
+        if (agotado === Boolean(linea.agotado) && cantidad === linea.cantidad) {
+            return linea;
+        }
+
+        huboCambios = true;
+        if (agotado) {
+            notificarCarrito(mensajeAgotado(linea.nombre), true);
+        } else if (cantidad !== linea.cantidad) {
+            notificarCarrito(linea.nombre + ': quedan ' + textoDeStock(stock) + '. Ajustamos la cantidad en tu carrito.', true);
+        }
+
+        return { ...linea, cantidad, agotado };
+    });
+
+    if (huboCambios) {
+        guardarCarrito(ajustadas);
+    } else {
+        pintarCarrito();
+    }
+}
 
 function importe(valor) {
     return '$' + valor.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -270,21 +333,30 @@ function importe(valor) {
 function stockConocido(productoId) {
     const elemento = document.getElementById('stock-' + productoId);
 
-    return elemento ? Number(elemento.textContent) : null;
+    return stockActualizado.get(productoId) ?? (elemento ? Number(elemento.textContent) : null);
 }
 
 function cambiarCantidad(productoId, cantidad) {
+    const stock = stockConocido(productoId);
+    if (stock !== null && cantidad > stock) {
+        notificarCarrito('Solo puedes agregar hasta ' + textoDeStock(stock) + ' de este producto.', true);
+        pintarCarrito();
+        return;
+    }
+
     guardarCarrito(leerCarrito().map((linea) => (linea.id === productoId ? { ...linea, cantidad } : linea)));
 }
 
 function lineaDeCarrito(linea) {
     const fila = document.createElement('li');
-    fila.className = 'cart-line';
+    fila.className = linea.agotado ? 'cart-line cart-line-unavailable' : 'cart-line';
 
     const datos = document.createElement('div');
-    const nombre = document.createElement('a');
+    const nombre = document.createElement(linea.agotado ? 'span' : 'a');
     nombre.className = 'cart-line-name';
-    nombre.href = '#/producto/' + linea.id;
+    if (!linea.agotado) {
+        nombre.href = '#/producto/' + linea.id;
+    }
     nombre.textContent = linea.nombre;
     const precio = document.createElement('span');
     precio.className = 'cart-line-meta';
@@ -293,16 +365,19 @@ function lineaDeCarrito(linea) {
 
     const stock = stockConocido(linea.id);
 
-    if (stock !== null && linea.cantidad > stock) {
+    if (linea.agotado) {
         const advertencia = document.createElement('span');
         advertencia.className = 'cart-line-warning';
-        advertencia.textContent = stock === 0 ? 'Agotado' : 'Solo quedan ' + textoDeStock(stock);
+        advertencia.textContent = 'Producto sin stock';
         datos.append(advertencia);
     }
 
     const cantidad = document.createElement('input');
     cantidad.type = 'number';
     cantidad.min = '1';
+    if (stock !== null) {
+        cantidad.max = stock;
+    }
     cantidad.step = '1';
     cantidad.value = linea.cantidad;
     cantidad.setAttribute('aria-label', 'Cantidad de ' + linea.nombre);
@@ -324,13 +399,18 @@ function lineaDeCarrito(linea) {
         guardarCarrito(leerCarrito().filter((otra) => otra.id !== linea.id));
     });
 
-    fila.append(datos, cantidad, subtotal, quitar);
+    fila.append(datos);
+    if (!linea.agotado) {
+        fila.append(cantidad, subtotal);
+    }
+    fila.append(quitar);
 
     return fila;
 }
 
 function pintarCarrito() {
     const lineas = leerCarrito();
+    const disponibles = lineas.filter((linea) => !linea.agotado);
     const unidades = lineas.reduce((suma, linea) => suma + linea.cantidad, 0);
 
     contadorCarrito.textContent = unidades;
@@ -338,38 +418,52 @@ function pintarCarrito() {
     document.getElementById('carrito-vacio').hidden = lineas.length > 0;
     document.getElementById('carrito-contenido').hidden = lineas.length === 0;
     listaCarrito.replaceChildren(...lineas.map(lineaDeCarrito));
-    document.getElementById('carrito-total').textContent = importe(lineas.reduce((suma, linea) => suma + Number(linea.precio) * linea.cantidad, 0));
+    document.getElementById('carrito-total').textContent = importe(disponibles.reduce((suma, linea) => suma + Number(linea.precio) * linea.cantidad, 0));
+    formPedido.querySelector('button[type="submit"]').disabled = confirmandoPedido || disponibles.length === 0;
 
     if (sesion.usuario && formPedido.direccion.value === '') {
         formPedido.direccion.value = localStorage.getItem('nexo.direccion.' + sesion.usuario.id) ?? '';
     }
 }
 
-formPedido.addEventListener('submit', (evento) => {
+formPedido.addEventListener('submit', async (evento) => {
     evento.preventDefault();
 
-    enviar(formPedido, async () => {
-        const lineas = leerCarrito();
+    const clave = claveCarrito();
+    const lineas = leerCarrito().filter((linea) => !linea.agotado);
+    if (confirmandoPedido || lineas.length === 0) {
+        return;
+    }
+
+    await enviar(formPedido, async () => {
         const direccion = formPedido.direccion.value.trim();
-        const { estado, cuerpo, referencia } = await api('POST', '/pedidos', {
-            direccion,
-            productos: lineas.map((linea) => ({ id: linea.id, cantidad: linea.cantidad })),
-        });
+        confirmandoPedido = true;
+        try {
+            const { estado, cuerpo, referencia } = await api('POST', '/pedidos', {
+                direccion,
+                productos: lineas.map((linea) => ({ id: linea.id, cantidad: linea.cantidad })),
+            });
 
-        if (estado !== 201) {
-            mostrarError(mensajeDeError(estado, cuerpo, referencia));
+            Object.entries(cuerpo.stock ?? {}).forEach(([productoId, stock]) => actualizarStock(Number(productoId), stock));
 
-            return;
+            if (estado !== 201) {
+                mostrarError(cuerpo.stock ? 'El stock cambió. Revisa tu carrito antes de confirmar.' : mensajeDeError(estado, cuerpo, referencia));
+                return;
+            }
+
+            const comprados = new Set(lineas.map((linea) => linea.id));
+            guardarCarrito(leerCarrito(clave).filter((linea) => !comprados.has(linea.id)), clave);
+            if (clave === claveCarrito()) {
+                localStorage.setItem('nexo.direccion.' + sesion.usuario.id, direccion);
+                cargarMisCompras();
+                location.hash = '#/mis-compras';
+                avisar('Pedido #' + cuerpo.pedido.id + ' registrado: ' + cuerpo.pedido.lineas.length + (cuerpo.pedido.lineas.length === 1 ? ' producto' : ' productos') + ' por $' + cuerpo.pedido.total + '.');
+            }
+        } finally {
+            confirmandoPedido = false;
         }
-
-        // The cart is emptied only after the server confirms, so a rejected order never loses what the customer chose.
-        guardarCarrito([]);
-        localStorage.setItem('nexo.direccion.' + sesion.usuario.id, direccion);
-        Object.entries(cuerpo.stock).forEach(([productoId, stock]) => actualizarStock(Number(productoId), stock));
-        cargarMisCompras();
-        location.hash = '#/mis-compras';
-        avisar('Pedido #' + cuerpo.pedido.id + ' registrado: ' + cuerpo.pedido.lineas.length + (cuerpo.pedido.lineas.length === 1 ? ' producto' : ' productos') + ' por $' + cuerpo.pedido.total + '.');
     });
+    ajustarCarritoAlStock();
 });
 
 document.querySelectorAll('[data-agregar]').forEach((boton) => {
@@ -426,8 +520,10 @@ function textoDeStock(stock) {
 }
 
 function actualizarStock(productoId, stock) {
-    if (Number(formDetalle.dataset.producto) === Number(productoId)) {
+    stockActualizado.set(productoId, stock);
+    if (Number(formDetalle.dataset.producto) === productoId) {
         document.getElementById('detalle-stock').textContent = textoDeStock(stock);
+        formDetalle.cantidad.max = stock;
         formDetalle.querySelector('button').disabled = stock === 0;
     }
 
@@ -437,9 +533,8 @@ function actualizarStock(productoId, stock) {
         botonAgregar.disabled = stock === 0;
     }
 
-    if (leerCarrito().some((linea) => linea.id === Number(productoId))) {
-        // The card is updated first below, so the cart reads the new stock on its next paint.
-        queueMicrotask(pintarCarrito);
+    if (!confirmandoPedido && leerCarrito().some((linea) => linea.id === productoId)) {
+        ajustarCarritoAlStock();
     }
 
     const elemento = document.getElementById('stock-' + productoId);
@@ -564,12 +659,11 @@ async function cargarProducto(id) {
     document.getElementById('detalle-nombre').textContent = producto.nombre;
     document.getElementById('detalle-precio').textContent = '$' + producto.precio;
     document.getElementById('detalle-descripcion').textContent = producto.descripcion;
-    document.getElementById('detalle-stock').textContent = textoDeStock(producto.stock);
     formDetalle.dataset.producto = producto.id;
     formDetalle.dataset.nombre = producto.nombre;
     formDetalle.dataset.precio = producto.precio;
     formDetalle.cantidad.value = 1;
-    formDetalle.querySelector('button').disabled = producto.stock === 0;
+    actualizarStock(producto.id, producto.stock);
     slider.nombre = producto.nombre;
     slider.imagenes = producto.imagenes;
     pintarMiniaturas();

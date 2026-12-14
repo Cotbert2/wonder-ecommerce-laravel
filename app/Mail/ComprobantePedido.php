@@ -18,7 +18,7 @@ class ComprobantePedido extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Comprobante del pedido #'.$this->pedido->id.' - Nexo');
+        return new Envelope(subject: 'Comprobante del pedido #'.$this->pedido->numero.' - Nexo');
     }
 
     public function content(): Content

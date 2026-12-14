@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#111a17">
     <title>Nexo — Tienda de tecnología</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('nexo.svg') }}">
     <link rel="stylesheet" href="{{ asset('tienda.css') }}">
 </head>
 <body data-reverb-key="{{ config('broadcasting.connections.reverb.key') }}" data-reverb-port="{{ config('broadcasting.connections.reverb.options.port') }}" data-umbral-stock="{{ $umbralStock }}">
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
+    <div id="notificaciones-carrito" class="cart-toasts" aria-live="polite" aria-relevant="additions"></div>
 
     <header class="site-header">
         <div class="header-inner">

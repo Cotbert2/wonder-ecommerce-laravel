@@ -48,6 +48,7 @@ class PedidoTest extends TestCase
     {
         $pedido = new Pedido;
         $pedido->user_id = $cliente->id;
+        $pedido->numero = 1;
         $pedido->direccion = 'Quito';
         $pedido->save();
 
