@@ -6,7 +6,60 @@ const sesionActiva = document.getElementById('sesion-activa');
 const botonCerrarSesion = document.getElementById('cerrar-sesion');
 const nombresDeRol = { administrador: 'Administrador', bodeguero: 'Bodeguero', cliente: 'Cliente' };
 
-const sesion = { token: localStorage.getItem('nexo.token'), usuario: null };
+const sesion = { token: localStorage.getItem('nexo.token'), usuario: null, verificada: false };
+
+// Roles allowed to open each view; "visitante" is anyone without a session.
+const accesoPorVista = {
+    catalogo: ['visitante', 'cliente', 'bodeguero', 'administrador'],
+    ventas: ['administrador'],
+    productos: ['administrador'],
+    inventario: ['bodeguero', 'administrador'],
+    'mis-compras': ['cliente'],
+};
+const vistas = document.querySelectorAll('[data-vista]');
+
+function rolActual() {
+    return sesion.usuario?.rol ?? 'visitante';
+}
+
+function vistaInicial() {
+    return 'catalogo';
+}
+
+function mostrarVista() {
+    // A stored token has no known role until /me answers, and redirecting earlier would lose the requested view.
+    if (sesion.token && !sesion.verificada) {
+        return;
+    }
+
+    const pedida = location.hash.startsWith('#/') ? location.hash.slice(2) : '';
+    const vista = accesoPorVista[pedida]?.includes(rolActual()) ? pedida : vistaInicial();
+
+    if (pedida !== vista) {
+        history.replaceState(null, '', '#/' + vista);
+    }
+
+    vistas.forEach((elemento) => {
+        elemento.hidden = elemento.dataset.vista !== vista;
+    });
+}
+
+window.addEventListener('hashchange', () => {
+    // Plain anchors such as #contenido scroll inside the current view instead of changing it.
+    if (location.hash !== '' && !location.hash.startsWith('#/')) {
+        return;
+    }
+
+    mostrarVista();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+});
+
+document.querySelectorAll('a[href^="#/"]').forEach((enlace) => {
+    enlace.addEventListener('click', () => {
+        aviso.textContent = '';
+        error.hidden = true;
+    });
+});
 
 async function api(metodo, ruta, datos) {
     const cabeceras = { Accept: 'application/json' };
@@ -122,11 +175,14 @@ function pintarSesion() {
     document.querySelectorAll('[data-sin-rol]').forEach((elemento) => {
         elemento.hidden = Boolean(usuario) && elemento.dataset.sinRol.split(' ').includes(usuario.rol);
     });
+
+    mostrarVista();
 }
 
 function guardarSesion(token, usuario) {
     sesion.token = token;
     sesion.usuario = usuario;
+    sesion.verificada = true;
     localStorage.setItem('nexo.token', token);
     pintarSesion();
 }
@@ -595,11 +651,13 @@ async function recuperarSesion() {
     }
 
     const { estado, cuerpo } = await api('GET', '/me');
+    sesion.verificada = true;
 
     if (estado === 200) {
         sesion.usuario = cuerpo;
-        pintarSesion();
     }
+
+    pintarSesion();
 }
 
 recuperarSesion();

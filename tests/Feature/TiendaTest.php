@@ -57,6 +57,20 @@ class TiendaTest extends TestCase
         Event::assertDispatchedTimes(CompraRealizada::class, 1);
     }
 
+    public function test_each_navigation_link_opens_its_own_view(): void
+    {
+        $html = $this->get('/tienda')->assertOk()->getContent();
+        preg_match('/<nav[^>]*>.*?<\/nav>/s', $html, $menu);
+        preg_match_all('/href="#\/([a-z-]+)"/', $menu[0], $rutas);
+
+        $this->assertSame(['catalogo', 'ventas', 'productos', 'inventario', 'mis-compras'], $rutas[1]);
+        $this->assertMatchesRegularExpression('/data-vista="catalogo">/', $html);
+
+        foreach (array_slice($rutas[1], 1) as $vista) {
+            $this->assertMatchesRegularExpression('/data-vista="'.$vista.'" hidden>/', $html);
+        }
+    }
+
     public function test_the_store_offers_sign_in_from_the_side_panel(): void
     {
         $this->get('/tienda')->assertOk()
@@ -79,6 +93,7 @@ class TiendaTest extends TestCase
         $this->get('/tienda')->assertOk()
             ->assertSee('id="form-producto"', false)
             ->assertSee('data-rol="administrador" hidden', false)
+            ->assertSeeInOrder(['data-vista="productos"', 'id="registro"'], false)
             ->assertDontSee('/productos/crear', false);
     }
 
