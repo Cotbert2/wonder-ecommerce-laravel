@@ -71,6 +71,13 @@ class TiendaTest extends TestCase
         }
     }
 
+    public function test_the_navigation_starts_with_the_catalog_marked_as_current(): void
+    {
+        $this->get('/tienda')->assertOk()
+            ->assertSee('<a href="#/catalogo" aria-current="page">Catálogo</a>', false)
+            ->assertSee('<a href="#/ventas" data-rol="administrador" hidden>Ventas</a>', false);
+    }
+
     public function test_sign_in_has_its_own_view_and_the_session_lives_in_the_header(): void
     {
         $html = $this->get('/tienda')->assertOk()
